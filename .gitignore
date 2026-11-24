@@ -25,6 +25,7 @@ wandb/
 
 # Docker / local
 *.log
+logs/
 .coverage
 htmlcov/
 .pytest_cache/
