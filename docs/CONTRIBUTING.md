@@ -29,6 +29,6 @@ Schemas, decision vocabulary, firewall modes, and the role-to-tool matrix are do
 
 ## Environment and safety
 
-- Python 3.12; Docker image `python:3.12-slim` (see root README).
+- Python 3.11; Docker image `python:3.11-slim` (see root README).
 - Copy `.env.example` to `.env` for local secrets. Do not commit `.env`, API tokens, or model weights.
 - Use mock APIs and synthetic data only. Do not connect to production systems or real credentials.

@@ -11,7 +11,7 @@ LoRA intent classifier on one **A100** (`partition=gpu`). Matches the Vision-Enc
 | HF cache | `/scratch/user/keshav-kapur/hf_cache` |
 | HF token | `/scratch/user/keshav-kapur/hf_cache/token` (read into `HF_TOKEN`; do not `hf auth login` in the job) |
 
-Project docs still pin Python 3.12 for local/Docker teammates. On Grace, use **3.11** as above (inode/space constraints and existing module stack).
+Project pin is **Python 3.11** everywhere (local, Docker `python:3.11-slim`, Grace `Python/3.11.5`).
 
 ## Submit
 

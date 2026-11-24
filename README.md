@@ -54,10 +54,10 @@ AI Agent  →  Semantic Proxy  →  Mock Tools / APIs
 
 ## Setup
 
-**Requirements:** Python **3.12**, Docker with Compose V2.
+**Requirements:** Python **3.11**, Docker with Compose V2.
 
 ```bash
-python3.12 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env               # add HF_TOKEN locally if downloading models
@@ -93,11 +93,11 @@ Do not commit `.env`, tokens, or model weight files. Use mock and synthetic reso
 ```
 Semantic-API-Firewall/
 ├── README.md                 # This file — orientation and setup
-├── .python-version           # 3.12
+├── .python-version           # 3.11
 ├── requirements.txt          # Shared runtime dependencies
 ├── requirements-classifier.txt
 ├── .env.example              # Environment template (copy to .env)
-├── Dockerfile                # python:3.12-slim; SERVICE build arg
+├── Dockerfile                # python:3.11-slim; SERVICE build arg
 ├── docker-compose.yml        # mock_apis, proxy, classifier, dashboard [, agent]
 ├── docs/
 │   ├── CONTRIBUTING.md       # PRs, folder boundaries, safety
