@@ -114,6 +114,8 @@ def main() -> None:
 
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
+    # A100: prefer bf16. fp16 + LoRA hits GradScaler "unscale FP16 gradients".
+    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
     targs = TrainingArguments(
         output_dir=str(out / "runs"),
         learning_rate=args.lr,
@@ -125,7 +127,8 @@ def main() -> None:
         logging_steps=10,
         load_best_model_at_end=True,
         metric_for_best_model="eval_loss",
-        fp16=torch.cuda.is_available(),
+        fp16=False,
+        bf16=use_bf16,
         report_to=[],
         max_steps=args.max_steps if args.max_steps > 0 else -1,
     )

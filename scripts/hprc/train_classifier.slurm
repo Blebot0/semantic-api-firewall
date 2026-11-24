@@ -1,38 +1,67 @@
 #!/bin/bash
+# One cell. Same preamble style as Vision-Encoder-Proposal train.slurm.
+# LoRA intent classifier on a 40GB A100 (Qwen2.5-0.5B-Instruct).
+# Python 3.11.5 (Grace module) — matches existing HPRC stack.
+#
+#   sbatch scripts/hprc/train_classifier.slurm
+#   sbatch --job-name=saf-clf-lora-dry scripts/hprc/train_classifier.slurm --dry-run
+
+##NECESSARY JOB SPECIFICATIONS
 #SBATCH --job-name=saf-clf-lora
-#SBATCH --partition=gpu          # adjust to your HPRC partition
-#SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=32G
 #SBATCH --time=02:00:00
-#SBATCH --output=logs/clf-%j.out
-#SBATCH --error=logs/clf-%j.err
+#SBATCH --ntasks=1
+#SBATCH --mem=32G
+#SBATCH --output=logs/%x.%j.out
+#SBATCH --error=logs/%x.%j.err
+#SBATCH --gres=gpu:a100:1
+#SBATCH --partition=gpu
 
-# Semantic API Firewall — LoRA intent classifier training on HPRC
-# Edit modules, conda env, and paths for your cluster account.
+#First Executable Line
+source ~/.bashrc
 
+module load WebProxy/0000
+
+cd /scratch/user/keshav-kapur/Cybersecurity-Risk/Semantic-API-Firewall
+module load GCCcore/13.2.0 Python/3.11.5
+
+source ./venv/bin/activate
 set -euo pipefail
 
-module load GCC/12.3.0 CUDA/12.3 2>/dev/null || true
-# module load Anaconda3  # uncomment if required on your site
+mkdir -p logs .tmp outputs/classifier
+export HF_HOME=/scratch/user/keshav-kapur/hf_cache
+export TMPDIR=/scratch/user/keshav-kapur/Cybersecurity-Risk/Semantic-API-Firewall/.tmp
+export TORCH_HOME=/scratch/user/keshav-kapur/Cybersecurity-Risk/Semantic-API-Firewall/.torch
+export XDG_CACHE_HOME=/scratch/user/keshav-kapur/Cybersecurity-Risk/Semantic-API-Firewall/.cache
+export PYTHONUNBUFFERED=1
+export PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$HF_HOME" "$TMPDIR" "$TORCH_HOME" "$XDG_CACHE_HOME"
 
-REPO="${REPO:-$PWD}"
-cd "$REPO"
-mkdir -p logs outputs/classifier
+# Read the token into the environment. Do not call `hf auth login` here:
+# parallel jobs rewrite the shared token store and some of them fail.
+export HF_TOKEN="$(tr -d '[:space:]' < /scratch/user/keshav-kapur/hf_cache/token)"
 
-# Optional: export HF_TOKEN from a private file (never commit tokens)
-# export HF_TOKEN=$(cat ~/.hf_token)
+MODE=${1:-full}
 
-if [[ -f .venv/bin/activate ]]; then
-  # shellcheck disable=SC1091
-  source .venv/bin/activate
-fi
-
-python -m pip install -q -r requirements-classifier.txt
+echo "=== saf-clf-lora mode=$MODE host=$(hostname) cuda=${CUDA_VISIBLE_DEVICES:-unset} ==="
+python -V
+python -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
 
 python scripts/generate_classifier_seed_data.py
 python scripts/train_classifier.py --data-check
-python scripts/train_classifier.py \
+
+if [[ "$MODE" == "--dry-run" || "$MODE" == "dry-run" ]]; then
+  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/train_classifier.py \
+    --subset 32 \
+    --max-steps 5 \
+    --output-dir outputs/classifier-dryrun \
+    --epochs 1 \
+    --batch-size 4 \
+    --lr 2e-4
+  echo "Dry-run done. Adapter at outputs/classifier-dryrun/adapter"
+  exit 0
+fi
+
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/train_classifier.py \
   --output-dir outputs/classifier \
   --epochs 3 \
   --batch-size 4 \
@@ -41,4 +70,4 @@ python scripts/train_classifier.py \
 python scripts/eval_classifier.py --split held_out --adapter-dir outputs/classifier/adapter
 python scripts/eval_classifier.py --split adaptive --adapter-dir outputs/classifier/adapter
 
-echo "Done. Adapter at outputs/classifier/adapter"
+echo "Script Ended. Adapter at outputs/classifier/adapter"
