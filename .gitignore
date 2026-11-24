@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Models / large artifacts
+*.pt
+*.bin
+*.safetensors
+*.gguf
+models/
+checkpoints/
+outputs/
+wandb/
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Docker / local
+*.log
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
