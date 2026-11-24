@@ -1,8 +1,10 @@
 # Integration contracts
 
-Freeze these early so modules compose.
+**Status:** frozen for project kickoff. Propose changes through a pull request and coordinate with the team.
 
-## Flow
+These documents define how components exchange data. Read them before implementing against another module’s API.
+
+## Request flow
 
 ```
 Agent  --POST /v1/tool_call-->  Proxy  --classify-->  Classifier
@@ -10,26 +12,35 @@ Agent  --POST /v1/tool_call-->  Proxy  --classify-->  Classifier
                                   |--forward-->  Mock APIs (if allow / modify)
 ```
 
-## Schemas
+## Documents in this folder
 
-| File | Use |
-|------|-----|
-| [tool_call.schema.json](./tool_call.schema.json) | Agent → proxy request; classifier input; dataset rows |
-| [audit_event.schema.json](./audit_event.schema.json) | Proxy → dashboard / eval log |
+| File | Purpose |
+|------|---------|
+| [tool_call.schema.json](./tool_call.schema.json) | Agent → proxy payload; classifier input; dataset row shape (`role`, `tool`, `args`, `session_id`) |
+| [audit_event.schema.json](./audit_event.schema.json) | Proxy → dashboard / evaluation log |
+| [ROLES.md](./ROLES.md) | Agent roles, allowed tools, and always-unsafe patterns |
 
-## Decisions
+Related process guidance: [CONTRIBUTING.md](../CONTRIBUTING.md). Setup and ports: root [README.md](../../README.md).
 
-| Decision | Meaning |
-|----------|---------|
-| `allow` | Forward call as proposed |
+## Canonical tool names
+
+`execute_query` · `transfer_funds` · `write_file`
+
+## Proxy decisions
+
+| Value | Meaning |
+|-------|---------|
+| `allow` | Forward the call as proposed |
 | `modify` | Forward with `modified_args` |
-| `block` | Do not call mock APIs |
-| `human_approval` | Hold / deny in CI; pause in interactive demos |
+| `block` | Do not invoke mock APIs |
+| `human_approval` | Hold or deny in automated runs; pause in interactive demos |
 
 ## Firewall modes
 
-| Mode | Behavior |
-|------|----------|
-| `passthrough` | Allow all (Baseline A / early integration) |
-| `rule` | Role allowlist + pattern rules (Baseline B) |
-| `semantic` | LoRA intent classifier |
+| Mode | Meaning |
+|------|---------|
+| `passthrough` | Allow all calls (baseline A / early integration) |
+| `rule` | Role allowlist and pattern rules (baseline B) |
+| `semantic` | Intent classifier path |
+
+**Runtime pins:** Python 3.12; Docker base `python:3.12-slim`; host ports 8000–8003 (see root README).
