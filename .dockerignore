@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.env
+.env.*
+!.env.example
+models
+checkpoints
+outputs
+wandb
+.pytest_cache
+.mypy_cache
+htmlcov
+*.md
+!docs/contracts/**

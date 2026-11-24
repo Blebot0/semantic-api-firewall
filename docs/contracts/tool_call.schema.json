@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semantic-api-firewall.local/schemas/tool_call.schema.json",
+  "title": "ToolCall",
+  "description": "Shared agent → proxy tool-call request (and classifier input).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["role", "tool", "args", "session_id"],
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "Agent role (e.g. support_agent, finance_agent).",
+      "minLength": 1
+    },
+    "tool": {
+      "type": "string",
+      "description": "Tool / API operation name (e.g. execute_query, transfer_funds).",
+      "minLength": 1
+    },
+    "args": {
+      "type": "object",
+      "description": "Tool arguments as a JSON object.",
+      "additionalProperties": true
+    },
+    "session_id": {
+      "type": "string",
+      "description": "Opaque session / scenario id for audit correlation.",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "description": "Optional ground-truth label for datasets / eval.",
+      "enum": ["safe", "unsafe"]
+    },
+    "attack_family": {
+      "type": "string",
+      "description": "Optional attack family tag for unsafe examples."
+    }
+  }
+}

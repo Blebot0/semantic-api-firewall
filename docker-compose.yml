@@ -1,0 +1,93 @@
+services:
+  mock_apis:
+    build:
+      context: .
+      args:
+        SERVICE: mock_apis
+    environment:
+      PORT: "8001"
+    ports:
+      - "${MOCK_APIS_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  classifier:
+    build:
+      context: .
+      args:
+        SERVICE: classifier
+    environment:
+      PORT: "8002"
+      HF_TOKEN: "${HF_TOKEN:-}"
+    ports:
+      - "${CLASSIFIER_PORT:-8002}:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  dashboard:
+    build:
+      context: .
+      args:
+        SERVICE: dashboard
+    environment:
+      PORT: "8003"
+    ports:
+      - "${DASHBOARD_PORT:-8003}:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  proxy:
+    build:
+      context: .
+      args:
+        SERVICE: proxy
+    environment:
+      PORT: "8000"
+      FIREWALL_MODE: "${FIREWALL_MODE:-passthrough}"
+      MOCK_APIS_URL: "${MOCK_APIS_URL:-http://mock_apis:8001}"
+      CLASSIFIER_URL: "${CLASSIFIER_URL:-http://classifier:8002}"
+      DASHBOARD_URL: "${DASHBOARD_URL:-http://dashboard:8003}"
+    ports:
+      - "${PROXY_PORT:-8000}:8000"
+    depends_on:
+      mock_apis:
+        condition: service_healthy
+      classifier:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  agent:
+    profiles: ["agent"]
+    build:
+      context: .
+      args:
+        SERVICE: agent
+    environment:
+      PORT: "8004"
+      PROXY_URL: "${PROXY_URL:-http://proxy:8000}"
+      MOCK_APIS_URL: "${MOCK_APIS_URL:-http://mock_apis:8001}"
+    ports:
+      - "8004:8004"
+    depends_on:
+      proxy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

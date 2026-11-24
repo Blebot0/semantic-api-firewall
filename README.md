@@ -63,7 +63,36 @@ AI Agent  →  Semantic Proxy  →  Tools / APIs
 
 Every decision is written to an audit log and shown in a dashboard.
 
-**Tech stack:** Python, FastAPI, small fine-tuned language model, Docker.
+**Tech stack:** Python **3.12**, FastAPI, small fine-tuned language model, Docker (`python:3.12-slim`).
+
+---
+
+## Setup
+
+```bash
+# Python 3.12 (see .python-version)
+python3.12 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# Env (HF token for classifier downloads; never commit .env)
+cp .env.example .env
+
+# Stub stack
+docker compose up --build
+# Optional agent service:
+# docker compose --profile agent up --build
+```
+
+| Service | Port | Health |
+|---------|------|--------|
+| Proxy | 8000 | `/health` |
+| Mock APIs | 8001 | `/health` |
+| Classifier | 8002 | `/health` |
+| Dashboard | 8003 | `/health` |
+
+Classifier training extras: `pip install -r requirements-classifier.txt`.  
+Contracts: [`docs/contracts/`](docs/contracts/).
 
 ---
 
@@ -127,11 +156,17 @@ Every decision is written to an audit log and shown in a dashboard.
 ```
 Semantic-API-Firewall/
 ├── README.md
-├── docs/                         # Proposal, threat model, reports
-├── phase1-environment/           # Threat model, mock APIs, agent env notes
-├── phase2-baselines/             # Data gen + no-firewall / rule-only baselines
-├── phase3-classifier-gateway/    # LoRA training + FastAPI gateway notes
-├── phase4-eval-demo/             # Eval plan, results, demo script
+├── .python-version               # 3.12
+├── requirements.txt
+├── requirements-classifier.txt
+├── .env.example
+├── Dockerfile                    # python:3.12-slim
+├── docker-compose.yml
+├── docs/
+│   ├── contracts/                # tool_call + audit_event schemas
+│   ├── PROJECT_PROPOSAL.md
+│   └── TEAM.md
+├── phase1-environment/ … phase4-eval-demo/
 ├── src/
 │   ├── agent/                    # Agent environment
 │   ├── proxy/                    # FastAPI semantic proxy gateway

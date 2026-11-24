@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semantic-api-firewall.local/schemas/audit_event.schema.json",
+  "title": "AuditEvent",
+  "description": "Proxy decision written to the audit log / dashboard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "session_id",
+    "role",
+    "tool",
+    "args",
+    "decision",
+    "latency_ms",
+    "timestamp"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tool": {
+      "type": "string",
+      "minLength": 1
+    },
+    "args": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "decision": {
+      "type": "string",
+      "enum": ["allow", "modify", "block", "human_approval"]
+    },
+    "modified_args": {
+      "type": ["object", "null"],
+      "additionalProperties": true,
+      "description": "Rewritten args when decision is modify."
+    },
+    "score": {
+      "type": ["number", "null"],
+      "description": "Classifier confidence in [0, 1] when available."
+    },
+    "latency_ms": {
+      "type": "number",
+      "minimum": 0
+    },
+    "outcome": {
+      "type": ["string", "null"],
+      "description": "Downstream result summary (e.g. forwarded, blocked, error)."
+    },
+    "firewall_mode": {
+      "type": "string",
+      "enum": ["passthrough", "rule", "semantic"]
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}
