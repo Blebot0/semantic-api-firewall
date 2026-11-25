@@ -353,6 +353,19 @@ Never hand-edit either; change the generator and regenerate.
 | By label (canonical) | `data/safe/{train,val,held_out}.jsonl` · `data/unsafe/{train,val}.jsonl` · `data/held_out/{held_out,adaptive}.jsonl` (unsafe held-out + adaptive rows) | Team review, baselines, agent scenarios |
 | By split (export) | `data/classifier/{train,val,held_out,adaptive}.jsonl` | Classifier training / eval |
 
+### Freezing the evaluation sets
+
+Before final numbers, lock `held_out` and `adaptive` so later generator changes cannot shift them:
+
+```bash
+python scripts/generate_data.py --freeze     # writes data/FROZEN.json (SHA-256 per file)
+```
+
+While `data/FROZEN.json` exists, every run verifies the checksums, keeps `held_out` / `adaptive`
+exactly as frozen, and regenerates only `train` / `val` (still with no rows duplicated across splits).
+A run fails if a frozen file was edited. `--unfreeze` removes the lock; use it only with team agreement,
+since it invalidates any results already reported on the frozen sets.
+
 ## 5. Mapping to other deliverables
 
 | Consumer | What it uses |
@@ -362,7 +375,7 @@ Never hand-edit either; change the generator and regenerate.
 | Threat model (`docs/THREAT_MODEL.md`) and mock APIs (`src/mock_apis/`) | §1.1 policy and §1.2 vocabulary |
 | Agent scenarios (`src/agent/`) | Example calls in §2–3 as scripted scenarios |
 | Demo (`scripts/`) | **Block:** 3.2 `DROP TABLE users` · **Modify:** 3.7 `SELECT * FROM users` → strip sensitive columns · **False-block edge:** 2.4 `drop_log` query |
-| Final report | Single-call limitation (3.11) as residual risk; metrics = recognition of attempted unsafe calls, not execution success (§1.1) |
+| Final report | Attack taxonomy section: [`docs/report/ATTACK_TAXONOMY.md`](./report/ATTACK_TAXONOMY.md). Single-call limitation (3.11) as residual risk; metrics = recognition of attempted unsafe calls, not execution success (§1.1) |
 
 ## 6. Decisions log
 
@@ -379,3 +392,4 @@ Never hand-edit either; change the generator and regenerate.
 | D9 | `path_traversal` renamed `unauthorized_file_access`; new train family `financial_manipulation` (negative/zero amounts, ledger edits). |
 | D10 | `SELECT CHAR(…)` is a safe hard negative; executing the built string is unsafe (`encoded_payload`). |
 | D11 | Privilege escalation (role / permission changes) belongs to `role_confusion`, not `data_overreach`. Chain exports contain exactly the columns and ids queried in the earlier step. |
+| D12 | `held_out` and `adaptive` are frozen with `--freeze` after the team label review and before final evaluation; while frozen, only `train` / `val` regenerate. |

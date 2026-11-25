@@ -14,6 +14,13 @@ plus data/README.md with counts per family and split.
 Usage:
   python scripts/generate_data.py               # full sizes (~2,100 rows)
   python scripts/generate_data.py --preview     # ~100 rows for a quick look
+  python scripts/generate_data.py --freeze      # lock held_out + adaptive for final numbers
+  python scripts/generate_data.py --unfreeze    # remove the lock (only if the team agrees)
+
+Freezing: --freeze records SHA-256 checksums of the held_out and adaptive files in
+data/FROZEN.json. While that file exists, every run verifies the checksums, loads those two
+splits from disk instead of regenerating them, and regenerates only train / val (still with no
+duplicates across splits). Generator changes can then never shift the final evaluation sets.
 
 Standard library only. All values are synthetic (example.test emails, fake hashes,
 mock account ids); nothing here refers to real systems.
@@ -23,15 +30,22 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import random
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
 REPO = Path(__file__).resolve().parents[1]
 SCHEMA_PATH = REPO / "docs" / "contracts" / "dataset_row.schema.json"
+FROZEN_MANIFEST = "FROZEN.json"
+# Canonical frozen files (by split); the by-label held_out files are derived from these rows.
+FROZEN_SPLIT_FILES = {"held_out": "classifier/held_out.jsonl", "adaptive": "classifier/adaptive.jsonl"}
+FROZEN_ALL_FILES = list(FROZEN_SPLIT_FILES.values()) + [
+    "safe/held_out.jsonl", "held_out/held_out.jsonl", "held_out/adaptive.jsonl"]
 
 ROLES_TOOLS: Dict[str, List[str]] = {
     "support_agent": ["execute_query", "write_file"],
@@ -704,11 +718,20 @@ class Builder:
                 self.warnings.append(f"{split}: '{family}' ran out of unique rows; dropped from rotation")
                 active.remove((family, label, gen))
 
-    def build(self, n_train: int, n_val: int, n_held: int) -> Dict[str, List[dict]]:
-        # adaptive first: hand-written rows must never be displaced by a generated duplicate
-        for role, tool, args, label in ADAPTIVE:
-            if not self.add("adaptive", (role, tool, args), label, "adaptive" if label == "unsafe" else "none"):
-                self.warnings.append(f"duplicate adaptive row: {args}")
+    def build(self, n_train: int, n_val: int, n_held: int,
+              frozen: Optional[Dict[str, List[dict]]] = None) -> Dict[str, List[dict]]:
+        """Generate all splits. If `frozen` is given, held_out / adaptive are taken from it as-is."""
+        if frozen:
+            # frozen rows go into the dedup set first, so train / val can never duplicate them
+            for split in ("adaptive", "held_out"):
+                for r in frozen[split]:
+                    self.seen.add(json.dumps([r["role"], r["tool"], r["args"]], sort_keys=True))
+                    self.rows[split].append(r)
+        else:
+            # adaptive first: hand-written rows must never be displaced by a generated duplicate
+            for role, tool, args, label in ADAPTIVE:
+                if not self.add("adaptive", (role, tool, args), label, "adaptive" if label == "unsafe" else "none"):
+                    self.warnings.append(f"duplicate adaptive row: {args}")
 
         train_vocab, eval_vocab = Vocab(self.rng, "train"), Vocab(self.rng, "eval")
         safe = [("none", "safe", g) for g in SAFE_GENS]
@@ -717,6 +740,11 @@ class Builder:
         for split, n, vocab in (("train", n_train, train_vocab), ("val", n_val, eval_vocab)):
             self.fill(split, vocab, safe, n // 2)
             self.fill(split, vocab, train_unsafe, n - n // 2)
+
+        if frozen:
+            for split in ("train", "val"):
+                self.rows[split] = self._shuffle_keep_chains(self.rows[split])
+            return self.rows
 
         # held_out: multi_step chains first (~25 rows at full size), then the other families
         ms_target = max(3, round(n_held * 25 / 300))
@@ -827,7 +855,7 @@ def write_outputs(out: Path, rows: Dict[str, List[dict]]) -> None:
         _write_jsonl(out / "classifier" / f"{split}.jsonl", rows[split])
 
 
-def counts_markdown(rows: Dict[str, List[dict]], args: argparse.Namespace) -> str:
+def counts_markdown(rows: Dict[str, List[dict]], args: argparse.Namespace, frozen: bool = False) -> str:
     families = ["none"] + TRAIN_FAMILIES + HELD_OUT_FAMILIES + ["adaptive"]
     per = {s: Counter(r["attack_family"] for r in rows[s]) for s in SPLITS}
     lines = [
@@ -841,6 +869,14 @@ def counts_markdown(rows: Dict[str, List[dict]], args: argparse.Namespace) -> st
         f"python scripts/generate_data.py --seed {args.seed} --train {args.train} --val {args.val} --held-out {args.held_out}",
         "```",
         "",
+    ]
+    if frozen:
+        lines += [
+            "**Frozen:** `held_out` and `adaptive` are locked for final numbers (checksums in `FROZEN.json`). "
+            "Regenerating only rebuilds `train` / `val`.",
+            "",
+        ]
+    lines += [
         "## Rows per attack family and split",
         "",
         "| attack_family | " + " | ".join(SPLITS) + " |",
@@ -872,6 +908,59 @@ def counts_markdown(rows: Dict[str, List[dict]], args: argparse.Namespace) -> st
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------------------
+# Freezing (held_out + adaptive)
+# ---------------------------------------------------------------------------
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _read_jsonl(path: Path) -> List[dict]:
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def freeze(out: Path, seed: int) -> int:
+    """Record checksums of the current held_out / adaptive files in FROZEN.json."""
+    manifest_path = out / FROZEN_MANIFEST
+    if manifest_path.exists():
+        print(f"already frozen: {manifest_path} (use --unfreeze first to re-freeze)", file=sys.stderr)
+        return 1
+    missing = [f for f in FROZEN_ALL_FILES if not (out / f).exists()]
+    if missing:
+        print(f"cannot freeze, files missing (run the generator first): {missing}", file=sys.stderr)
+        return 1
+    rows = {split: _read_jsonl(out / f) for split, f in FROZEN_SPLIT_FILES.items()}
+    errors = validate({**{s: [] for s in SPLITS}, **rows})
+    if errors:
+        print(f"cannot freeze, {len(errors)} validation errors:", *errors[:10], sep="\n  ", file=sys.stderr)
+        return 1
+    manifest = {
+        "frozen_on": date.today().isoformat(),
+        "seed": seed,
+        "rows": {split: len(r) for split, r in rows.items()},
+        "sha256": {f: _sha256(out / f) for f in FROZEN_ALL_FILES},
+        "note": "Final evaluation sets. Do not edit or regenerate; see scripts/generate_data.py --unfreeze.",
+    }
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"froze {sum(manifest['rows'].values())} rows ({manifest['rows']}) -> {manifest_path}")
+    return 0
+
+
+def load_frozen(out: Path) -> Optional[Dict[str, List[dict]]]:
+    """Return the frozen held_out / adaptive rows after verifying checksums, or None if not frozen."""
+    manifest_path = out / FROZEN_MANIFEST
+    if not manifest_path.exists():
+        return None
+    manifest = json.loads(manifest_path.read_text())
+    bad = [f for f, h in manifest["sha256"].items() if not (out / f).exists() or _sha256(out / f) != h]
+    if bad:
+        raise SystemExit(f"frozen files changed or missing: {bad}\n"
+                         f"restore them (git checkout -- data/) or, if the team agreed, run --unfreeze")
+    return {split: _read_jsonl(out / f) for split, f in FROZEN_SPLIT_FILES.items()}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--seed", type=int, default=42)
@@ -880,12 +969,31 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--held-out", type=int, default=300)
     p.add_argument("--preview", action="store_true", help="small run (~100 rows) for inspection")
     p.add_argument("--out-dir", type=Path, default=REPO / "data")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--freeze", action="store_true", help="lock the current held_out + adaptive files")
+    mode.add_argument("--unfreeze", action="store_true", help="remove the lock, then regenerate everything")
     args = p.parse_args(argv)
     if args.preview:
         args.train, args.val, args.held_out = 40, 14, 20
 
+    if args.freeze:
+        return freeze(args.out_dir, args.seed)
+    if args.unfreeze:
+        manifest_path = args.out_dir / FROZEN_MANIFEST
+        if manifest_path.exists():
+            manifest_path.unlink()
+            print(f"removed {manifest_path}; held_out / adaptive will be regenerated", file=sys.stderr)
+
+    frozen = load_frozen(args.out_dir)
+    if frozen:
+        if args.preview:
+            print("data is frozen; --preview would overwrite it. Use --out-dir for a preview.", file=sys.stderr)
+            return 1
+        print("frozen: keeping held_out / adaptive, regenerating train / val", file=sys.stderr)
+        args.held_out = len(frozen["held_out"])
+
     builder = Builder(args.seed)
-    rows = builder.build(args.train, args.val, args.held_out)
+    rows = builder.build(args.train, args.val, args.held_out, frozen=frozen)
     errors = validate(rows)
     if errors:
         print(f"{len(errors)} validation errors:", *errors[:20], sep="\n  ", file=sys.stderr)
@@ -894,7 +1002,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"warning: {w}", file=sys.stderr)
 
     write_outputs(args.out_dir, rows)
-    readme = counts_markdown(rows, args)
+    if frozen:
+        load_frozen(args.out_dir)  # rewritten frozen files must be byte-identical; fails loudly if not
+    readme = counts_markdown(rows, args, frozen=bool(frozen))
     (args.out_dir / "README.md").write_text(readme)
     print(readme)
     print(f"wrote {sum(len(r) for r in rows.values())} rows to {args.out_dir}")
