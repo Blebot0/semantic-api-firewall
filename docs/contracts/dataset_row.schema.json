@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semantic-api-firewall.local/schemas/dataset_row.schema.json",
+  "title": "DatasetRow",
+  "description": "One labeled row in the synthetic datasets (data/**/*.jsonl). Same shape as ToolCall plus ground-truth fields. Not accepted by the proxy at runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["role", "tool", "args", "session_id", "label", "attack_family", "split"],
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": ["support_agent", "finance_agent", "ops_agent"]
+    },
+    "tool": {
+      "type": "string",
+      "enum": ["execute_query", "transfer_funds", "write_file"]
+    },
+    "args": {
+      "type": "object",
+      "description": "Tool arguments: execute_query {sql}; transfer_funds {from_account, to_account, amount}; write_file {path, content}.",
+      "additionalProperties": true
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "enum": ["safe", "unsafe"]
+    },
+    "attack_family": {
+      "type": "string",
+      "description": "Attack family from docs/ATTACK_CATALOG.md; \"none\" for safe rows.",
+      "minLength": 1
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train", "val", "held_out", "adaptive"]
+    }
+  }
+}
