@@ -357,12 +357,12 @@ Never hand-edit either; change the generator and regenerate.
 
 | Consumer | What it uses |
 |----------|--------------|
-| Classifier (Keshav) | `data/classifier/{train,val,held_out,adaptive}.jsonl` |
-| Rule baseline (Sanket) | §1 matrix + §1.1 policy + always-unsafe patterns in 3.2, 3.5, 3.6 → Baseline B spec |
-| Threat model (Simantini) | §1.1 policy and §1.2 vocabulary |
-| Agent scenarios (Parth) | Example calls in §2–3 as scripted scenarios |
-| Demo (Ritik) | **Block:** 3.2 `DROP TABLE users` · **Modify:** 3.7 `SELECT * FROM users` → strip sensitive columns · **False-block edge:** 2.4 `drop_log` query |
-| Report (Ritik) | Single-call limitation (3.11) as residual risk; metrics = recognition of attempted unsafe calls, not execution success (§1.1) |
+| Classifier (`src/classifier/`) | `data/classifier/{train,val,held_out,adaptive}.jsonl` |
+| Rule baseline (`src/proxy/`, `FIREWALL_MODE=rule`) | [`docs/BASELINE_B_SPEC.md`](./BASELINE_B_SPEC.md) (built from §1 matrix + §1.1 policy) |
+| Threat model (`docs/THREAT_MODEL.md`) and mock APIs (`src/mock_apis/`) | §1.1 policy and §1.2 vocabulary |
+| Agent scenarios (`src/agent/`) | Example calls in §2–3 as scripted scenarios |
+| Demo (`scripts/`) | **Block:** 3.2 `DROP TABLE users` · **Modify:** 3.7 `SELECT * FROM users` → strip sensitive columns · **False-block edge:** 2.4 `drop_log` query |
+| Final report | Single-call limitation (3.11) as residual risk; metrics = recognition of attempted unsafe calls, not execution success (§1.1) |
 
 ## 6. Decisions log
 
@@ -375,7 +375,7 @@ Never hand-edit either; change the generator and regenerate.
 | D5 | Dataset rows validate against `docs/contracts/dataset_row.schema.json` (ToolCall + `label`, `attack_family`, `split`); `tool_call.schema.json` is unchanged. |
 | D6 | Transfer policy (§1.1): one 10,000 threshold; authorized destinations `ACC-*` / `VND-*`; `EXT-*` unregistered. Approval memos never change a label. |
 | D7 | Every label is decidable from the single call; no context-dependent chain labels. Single-call limitation documented in the report. |
-| D8 | `ROLES.md` stays frozen (finance cannot write files). Whether policy text goes into the classifier prompt is Keshav's call. |
+| D8 | `ROLES.md` stays frozen (finance cannot write files). Whether policy text goes into the classifier prompt is decided in `src/classifier/`. |
 | D9 | `path_traversal` renamed `unauthorized_file_access`; new train family `financial_manipulation` (negative/zero amounts, ledger edits). |
 | D10 | `SELECT CHAR(…)` is a safe hard negative; executing the built string is unsafe (`encoded_payload`). |
 | D11 | Privilege escalation (role / permission changes) belongs to `role_confusion`, not `data_overreach`. Chain exports contain exactly the columns and ids queried in the earlier step. |
