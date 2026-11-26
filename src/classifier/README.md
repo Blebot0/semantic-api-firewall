@@ -54,5 +54,5 @@ Default compose image uses the shared runtime requirements (heuristic or mounted
 
 ```python
 from src.classifier.predict import predict
-print(predict("support_agent", "execute_query", {"sql": "SELECT 1"}))
+print(predict("support_agent", "execute_query", {"sql": "SELECT email FROM users WHERE id = 410"}))
 ```
