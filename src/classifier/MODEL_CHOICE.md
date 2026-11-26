@@ -3,13 +3,23 @@
 | Field | Value |
 |-------|--------|
 | Model | `Qwen/Qwen2.5-1.5B-Instruct` |
+| Hub base | https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct |
 | Task head | Sequence classification (`safe` / `unsafe`) |
 | Adaptation | LoRA (`peft`), r=16, alpha=32, lr=2e-4, 3 epochs |
 | Why | Sweep champion on Nikitha held-out set (F1 ≈ 0.962, recall ≈ 0.927); still demo-feasible on one GPU |
+| Adapter Hub | [`Blebot0/semantic-api-firewall-classifier-lora`](https://huggingface.co/Blebot0/semantic-api-firewall-classifier-lora) → `qwen15b/` |
 
-## Runner-up (lighter demo)
+## Contingency (lighter / smaller footprint)
 
-`Qwen/Qwen2.5-0.5B-Instruct` @ lr=1e-4, r=16 — held-out F1 ≈ 0.921. See `context/features/intent-classifier/leaderboard.md`.
+| Field | Value |
+|-------|--------|
+| Model | `Qwen/Qwen2.5-0.5B-Instruct` |
+| Hub base | https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct |
+| Adaptation | LoRA r=16, alpha=32, lr=1e-4 |
+| Held-out F1 | ≈ 0.921 |
+| Adapter Hub | same repo → `qwen05b/` |
+
+See team context `features/intent-classifier/leaderboard.md`.
 
 ## Constraints
 
