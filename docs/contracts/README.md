@@ -16,7 +16,8 @@ Agent  --POST /v1/tool_call-->  Proxy  --classify-->  Classifier
 
 | File | Purpose |
 |------|---------|
-| [tool_call.schema.json](./tool_call.schema.json) | Agent → proxy payload; classifier input; dataset row shape (`role`, `tool`, `args`, `session_id`) |
+| [tool_call.schema.json](./tool_call.schema.json) | Agent → proxy payload; classifier input (`role`, `tool`, `args`, `session_id`) |
+| [dataset_row.schema.json](./dataset_row.schema.json) | Labeled dataset row: ToolCall + `label`, `attack_family`, `split` (data files only; never sent to the proxy) |
 | [audit_event.schema.json](./audit_event.schema.json) | Proxy → dashboard / evaluation log |
 | [ROLES.md](./ROLES.md) | Agent roles, allowed tools, and always-unsafe patterns |
 
