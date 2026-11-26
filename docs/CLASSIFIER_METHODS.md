@@ -4,8 +4,8 @@
 
 - **Task:** Binary classification of proposed tool calls as `safe` or `unsafe` given an agent `role`.
 - **Input:** Structured text from `role`, `tool`, and `args` ([`src/classifier/formatting.py`](../src/classifier/formatting.py)).
-- **Model:** `Qwen/Qwen2.5-0.5B-Instruct` with a sequence-classification head and LoRA adapters ([`MODEL_CHOICE.md`](../src/classifier/MODEL_CHOICE.md)).
-- **Training data:** JSONL under `data/classifier/` (`train.jsonl`, `val.jsonl`). Seed generator: `scripts/generate_classifier_seed_data.py`. Production sets may replace these files using the same schema.
+- **Model:** `Qwen/Qwen2.5-1.5B-Instruct` with a sequence-classification head and LoRA adapters ([`MODEL_CHOICE.md`](../src/classifier/MODEL_CHOICE.md)); sweep champion on the held-out set.
+- **Training data:** JSONL under `data/classifier/` (`train.jsonl`, `val.jsonl`) from the shared generator / Nikitha sets (same schema).
 - **Optimization:** Hugging Face `Trainer` + `peft` LoRA; checkpoints and adapter written to `outputs/classifier/adapter/`.
 - **Serving:** `POST /v1/predict` returns `label`, `score` (P(unsafe)), and `suggested_decision` using thresholds (`CLASSIFIER_ALLOW_MAX`, `CLASSIFIER_BLOCK_MIN`). If no adapter is present, a heuristic fallback is used for integration testing.
 

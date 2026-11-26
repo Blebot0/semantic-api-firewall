@@ -7,7 +7,8 @@ from pathlib import Path
 
 # Small open instruct model suitable for LoRA binary intent classification.
 # Documented in MODEL_CHOICE.md. Override with CLASSIFIER_BASE_MODEL.
-DEFAULT_BASE_MODEL = "Qwen/Qwen2.5-0.5B-Instruct"
+# Sweep champion (held-out F1 ~0.962). Override with CLASSIFIER_BASE_MODEL.
+DEFAULT_BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = REPO_ROOT / "data" / "classifier"
