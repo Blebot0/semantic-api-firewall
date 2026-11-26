@@ -72,31 +72,21 @@ AI Agent  →  Semantic Proxy  →  Mock Tools / APIs
 
 **Requirements:** Python **3.11**, Docker with Compose V2 (optional but recommended), network access to Hugging Face for base weights + adapters.
 
-### 1. Clone and virtualenv
+### One-shot bootstrap (recommended)
 
 ```bash
 git clone git@github.com:Blebot0/semantic-api-firewall.git
 cd semantic-api-firewall
-python3.11 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -U pip
-pip install -r requirements.txt
+chmod +x setup.sh
+./setup.sh                 # venv, deps, .env, download HF adapters (1.5B + 0.5B)
+# ./setup.sh --lite        # same, but point .env at 0.5B contingency
+# ./setup.sh --minimal     # skip torch/peft (adapters + API deps only)
+source .venv/bin/activate  # or: source venv/bin/activate
 ```
 
-For **model serving / train / eval** (torch, transformers, peft):
+`setup.sh` uses Python `huggingface_hub` (no `hf` / `huggingface-cli` on PATH required). Optional: put `HF_TOKEN=…` in `.env` before running if Hub rate-limits anonymous downloads.
 
-```bash
-pip install -r requirements-classifier.txt
-```
-
-### 2. Environment
-
-```bash
-cp .env.example .env
-# Optional: set HF_TOKEN=… if Hub rate-limits anonymous downloads
-```
-
-Defaults in `.env.example` already point at the 1.5B champion:
+Defaults after setup:
 
 | Variable | Default |
 |----------|---------|
@@ -105,30 +95,22 @@ Defaults in `.env.example` already point at the 1.5B champion:
 | `CLASSIFIER_URL` | `http://classifier:8002` (compose) or `http://127.0.0.1:8002` locally |
 | `FIREWALL_MODE` | `passthrough` — set `semantic` when wiring the proxy to the classifier |
 
-### 3. Pull LoRA adapters (required for `mode: model`)
+Without an adapter directory, the classifier still starts but falls back to `mode: heuristic`.
 
-Adapters are gitignored. Download the public Hub bundle:
+### Manual steps (if you skip `setup.sh`)
 
 ```bash
-huggingface-cli download Blebot0/semantic-api-firewall-classifier-lora \
-  --local-dir outputs/classifier/adapter-bundle
-mkdir -p outputs/classifier/adapter
+python3.11 -m venv .venv && source .venv/bin/activate
+pip install -U pip
+pip install -r requirements.txt -r requirements-classifier.txt
+cp -n .env.example .env
+python -c "from huggingface_hub import snapshot_download; snapshot_download('Blebot0/semantic-api-firewall-classifier-lora', local_dir='outputs/classifier/adapter-bundle')"
+mkdir -p outputs/classifier/adapter outputs/classifier/adapter-0.5b
 cp -a outputs/classifier/adapter-bundle/qwen15b/. outputs/classifier/adapter/
-```
-
-**0.5B contingency** (smaller footprint):
-
-```bash
-mkdir -p outputs/classifier/adapter-0.5b
 cp -a outputs/classifier/adapter-bundle/qwen05b/. outputs/classifier/adapter-0.5b/
-# then in .env:
-# CLASSIFIER_BASE_MODEL=Qwen/Qwen2.5-0.5B-Instruct
-# CLASSIFIER_ADAPTER_DIR=outputs/classifier/adapter-0.5b
 ```
 
-Without an adapter directory, the classifier service still starts but falls back to `mode: heuristic`.
-
-### 4. Run services
+### Run services
 
 **Option A — Docker Compose (full stack):**
 
