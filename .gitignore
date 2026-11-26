@@ -25,7 +25,13 @@ wandb/
 
 # Docker / local
 *.log
+logs/
 .coverage
 htmlcov/
 .pytest_cache/
 .mypy_cache/
+
+# HPRC runtime
+.tmp/
+.cache/
+.torch/

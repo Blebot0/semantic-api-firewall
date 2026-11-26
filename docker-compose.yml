@@ -22,6 +22,12 @@ services:
     environment:
       PORT: "8002"
       HF_TOKEN: "${HF_TOKEN:-}"
+      CLASSIFIER_ADAPTER_DIR: "${CLASSIFIER_ADAPTER_DIR:-/app/outputs/classifier/adapter}"
+      CLASSIFIER_ALLOW_MAX: "${CLASSIFIER_ALLOW_MAX:-0.35}"
+      CLASSIFIER_BLOCK_MIN: "${CLASSIFIER_BLOCK_MIN:-0.65}"
+      CLASSIFIER_BASE_MODEL: "${CLASSIFIER_BASE_MODEL:-Qwen/Qwen2.5-1.5B-Instruct}"
+    volumes:
+      - ./outputs/classifier:/app/outputs/classifier
     ports:
       - "${CLASSIFIER_PORT:-8002}:8002"
     healthcheck:

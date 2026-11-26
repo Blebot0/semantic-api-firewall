@@ -18,6 +18,8 @@ This repository contains the shared implementation for an academic, controlled-l
 | Branching, PRs, and folder boundaries | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) |
 | Full project proposal | [`docs/PROJECT_PROPOSAL.md`](docs/PROJECT_PROPOSAL.md) |
 | Team roster | [`docs/TEAM.md`](docs/TEAM.md) |
+| Classifier training / HPRC | [`src/classifier/README.md`](src/classifier/README.md), [`scripts/hprc/`](scripts/hprc/) |
+| Classifier methods write-up | [`docs/CLASSIFIER_METHODS.md`](docs/CLASSIFIER_METHODS.md) |
 | Phase notes (working checklists) | `phase1-environment/` … `phase4-eval-demo/` |
 | Runnable service code | `src/<component>/` (each folder has its own README) |
 
@@ -41,8 +43,8 @@ AI Agent  →  Semantic Proxy  →  Mock Tools / APIs
 | Classifier | `src/classifier/` | Intent prediction for the semantic path |
 | Mock APIs | `src/mock_apis/` | Database, payments, and files backends |
 | Dashboard | `src/dashboard/` | Audit event intake and listing |
-| Datasets | `data/safe/`, `data/unsafe/`, `data/held_out/` | Synthetic labeled tool calls |
-| Scripts | `scripts/` | Training, evaluation, and demo helpers |
+| Datasets | `data/classifier/`, `data/safe/`, `data/unsafe/`, `data/held_out/` | Synthetic labeled tool calls (classifier JSONL under `data/classifier/`) |
+| Scripts | `scripts/` | Training, evaluation, HPRC job, and demo helpers |
 
 **Tool names (canonical):** `execute_query`, `transfer_funds`, `write_file`  
 **Proxy decisions:** `allow`, `modify`, `block`, `human_approval`  
@@ -52,10 +54,10 @@ AI Agent  →  Semantic Proxy  →  Mock Tools / APIs
 
 ## Setup
 
-**Requirements:** Python **3.12**, Docker with Compose V2.
+**Requirements:** Python **3.11**, Docker with Compose V2.
 
 ```bash
-python3.12 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env               # add HF_TOKEN locally if downloading models
@@ -73,7 +75,14 @@ docker compose up --build
 | Dashboard | 8003 | `GET /health` |
 | Agent (optional profile) | 8004 | `GET /health` |
 
-Classifier training dependencies (when needed): `pip install -r requirements-classifier.txt`.
+Classifier training (GPU / HPRC):
+
+```bash
+pip install -r requirements-classifier.txt
+python scripts/generate_classifier_seed_data.py
+python scripts/train_classifier.py --data-check
+# On HPRC: sbatch scripts/hprc/train_classifier.slurm
+```
 
 Do not commit `.env`, tokens, or model weight files. Use mock and synthetic resources only.
 
@@ -84,32 +93,26 @@ Do not commit `.env`, tokens, or model weight files. Use mock and synthetic reso
 ```
 Semantic-API-Firewall/
 ├── README.md                 # This file — orientation and setup
-├── .python-version           # 3.12
+├── .python-version           # 3.11
 ├── requirements.txt          # Shared runtime dependencies
 ├── requirements-classifier.txt
 ├── .env.example              # Environment template (copy to .env)
-├── Dockerfile                # python:3.12-slim; SERVICE build arg
+├── Dockerfile                # python:3.11-slim; SERVICE build arg
 ├── docker-compose.yml        # mock_apis, proxy, classifier, dashboard [, agent]
 ├── docs/
 │   ├── CONTRIBUTING.md       # PRs, folder boundaries, safety
+│   ├── CLASSIFIER_METHODS.md # Classifier methods and limitations
 │   ├── TEAM.md
 │   ├── PROJECT_PROPOSAL.md
 │   └── contracts/            # Frozen schemas, roles, decision vocabulary
-├── phase1-environment/       # Phase 1 working notes
-├── phase2-baselines/         # Phase 2 working notes
-├── phase3-classifier-gateway/
-├── phase4-eval-demo/
-├── src/
-│   ├── agent/
-│   ├── proxy/
-│   ├── classifier/
-│   ├── mock_apis/
-│   └── dashboard/
+├── phase1-environment/ … phase4-eval-demo/
+├── src/…                     # agent, proxy, classifier, mock_apis, dashboard
 ├── data/
+│   ├── classifier/           # train/val/held_out/adaptive JSONL for LoRA
 │   ├── safe/
 │   ├── unsafe/
 │   └── held_out/
-└── scripts/
+└── scripts/                  # train/eval + hprc/
 ```
 
 Each package under `src/` documents how to run that service locally. Integration shapes are defined in `docs/contracts/tool_call.schema.json` and `docs/contracts/audit_event.schema.json`.
@@ -155,5 +158,6 @@ Working notes for each phase live in the corresponding `phase*-*/` directory. Im
 | [`docs/contracts/README.md`](docs/contracts/README.md) | Contract overview and status |
 | [`docs/contracts/ROLES.md`](docs/contracts/ROLES.md) | Roles, tools, unsafe patterns |
 | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) | Collaboration norms |
+| [`docs/CLASSIFIER_METHODS.md`](docs/CLASSIFIER_METHODS.md) | Classifier methods and limitations |
 | [`docs/TEAM.md`](docs/TEAM.md) | Team members |
 | `src/*/README.md` | Per-service run instructions |

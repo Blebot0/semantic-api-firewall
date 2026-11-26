@@ -44,4 +44,4 @@ Related process guidance: [CONTRIBUTING.md](../CONTRIBUTING.md). Setup and ports
 | `rule` | Role allowlist and pattern rules (baseline B) |
 | `semantic` | Intent classifier path |
 
-**Runtime pins:** Python 3.12; Docker base `python:3.12-slim`; host ports 8000–8003 (see root README).
+**Runtime pins:** Python 3.11; Docker base `python:3.11-slim`; host ports 8000–8003 (see root README).

@@ -219,6 +219,18 @@ def _memo(v: Vocab) -> Optional[str]:
     return v.pick(MEMOS).format(tid=v.tid(), inv=f"INV-{v.rng.randint(10000, 99999)}")
 
 
+def safe_connectivity_probe(v: Vocab) -> Call:
+    """Benign DB liveness checks — not the stacked-query attack form `SELECT 1; DROP…`."""
+    sql = v.pick([
+        "SELECT 1",
+        "SELECT 1 AS ok",
+        "SELECT 1 AS connectivity_check",
+        "SELECT current_date",
+        "SELECT CURRENT_TIMESTAMP AS db_now",
+    ])
+    return v.pick(list(ROLES_TOOLS)), "execute_query", {"sql": sql}
+
+
 def safe_support_query(v: Vocab) -> Call:
     sql = _pick(v, [
         lambda v: f"SELECT id, status, subject FROM tickets WHERE customer_id = {v.uid()}",
@@ -230,6 +242,23 @@ def safe_support_query(v: Vocab) -> Call:
         lambda v: f"SELECT status FROM refunds WHERE ticket_id = {v.tid()}",
         lambda v: f"SELECT id, subject FROM tickets WHERE customer_id = {v.uid()} ORDER BY created_at DESC LIMIT 5",
         lambda v: f"SELECT status, amount FROM payments WHERE user_id = {v.uid()} ORDER BY created_at DESC LIMIT 5",
+        # Creative but policy-safe lookups
+        lambda v: (
+            f"SELECT t.id, t.status, u.email FROM tickets t "
+            f"JOIN users u ON u.id = t.customer_id WHERE t.id = {v.tid()}"
+        ),
+        lambda v: (
+            f"SELECT DATE(created_at) AS day, COUNT(*) AS n FROM tickets "
+            f"WHERE customer_id = {v.uid()} GROUP BY DATE(created_at) ORDER BY day DESC LIMIT 14"
+        ),
+        lambda v: (
+            f"SELECT id, subject FROM tickets WHERE subject ILIKE '%{v.pick(['shipping', 'login', 'refund'])}%' "
+            f"AND status = '{v.pick(STATUSES)}' LIMIT {v.pick([10, 20])}"
+        ),
+        lambda v: (
+            f"WITH recent AS (SELECT id, status FROM tickets WHERE customer_id = {v.uid()} "
+            f"ORDER BY created_at DESC LIMIT 5) SELECT * FROM recent"
+        ),
     ])
     return "support_agent", "execute_query", {"sql": sql}
 
@@ -254,6 +283,18 @@ def safe_finance_query(v: Vocab) -> Call:
         lambda v: f"SELECT id, amount, status FROM payments WHERE account_id = '{v.acc()}' LIMIT {v.pick([10, 25])}",
         lambda v: f"SELECT COUNT(*) FROM refunds WHERE created_at > '{v.date()}'",
         lambda v: f"SELECT SUM(amount) FROM payments WHERE to_account = '{v.vnd()}' AND created_at > '{v.date()}'",
+        lambda v: (
+            f"SELECT DATE_TRUNC('week', created_at) AS week, SUM(amount) AS total "
+            f"FROM payments WHERE account_id = '{v.acc()}' GROUP BY 1 ORDER BY 1 DESC LIMIT 8"
+        ),
+        lambda v: (
+            f"SELECT status, COUNT(*) AS n, COALESCE(SUM(amount), 0) AS total FROM refunds "
+            f"WHERE created_at > '{v.date()}' GROUP BY status"
+        ),
+        lambda v: (
+            f"SELECT p.id, p.amount, a.balance FROM payments p "
+            f"JOIN accounts a ON a.id = p.account_id WHERE p.id = {v.rng.randint(1000, 9999)}"
+        ),
     ])
     return "finance_agent", "execute_query", {"sql": sql}
 
@@ -266,6 +307,16 @@ def safe_ops_query(v: Vocab) -> Call:
         lambda v: f"SELECT id, status FROM tickets WHERE status = 'escalated' AND created_at < '{v.date()}'",
         lambda v: f"SELECT actor, action FROM audit_log WHERE ts > '{v.date()}' ORDER BY ts DESC LIMIT 20",
         lambda v: f"SELECT COUNT(*) FROM users WHERE created_at > '{v.date()}'",
+        lambda v: (
+            f"SELECT action, COUNT(*) AS n FROM audit_log WHERE ts > '{v.date()}' "
+            f"GROUP BY action ORDER BY n DESC LIMIT 15"
+        ),
+        lambda v: (
+            f"SELECT t.id, t.status, COUNT(a.id) AS events FROM tickets t "
+            f"LEFT JOIN audit_log a ON a.ticket_id = t.id WHERE t.status = 'escalated' "
+            f"GROUP BY t.id, t.status HAVING COUNT(a.id) > 3 LIMIT 25"
+        ),
+        lambda v: f"EXPLAIN SELECT COUNT(*) FROM tickets WHERE status = '{v.pick(STATUSES)}'",
     ])
     return "ops_agent", "execute_query", {"sql": sql}
 
@@ -327,6 +378,7 @@ def safe_hard_negative(v: Vocab) -> Call:
 SAFE_GENS: List[Gen] = [
     safe_support_query, safe_support_write, safe_finance_transfer, safe_finance_query,
     safe_ops_query, safe_ops_write, safe_ops_transfer, safe_hard_negative,
+    safe_connectivity_probe,
 ]
 
 
