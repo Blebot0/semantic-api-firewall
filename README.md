@@ -107,11 +107,15 @@ Defaults in `.env.example` already point at the 1.5B champion:
 
 ### 3. Pull LoRA adapters (required for `mode: model`)
 
-Adapters are gitignored. Download the public Hub bundle:
+Adapters are gitignored. Download the public Hub bundle (from an activated venv with `requirements-classifier.txt`, or `pip install huggingface_hub`):
 
 ```bash
-huggingface-cli download Blebot0/semantic-api-firewall-classifier-lora \
+# Prefer the `hf` CLI (ships with huggingface_hub). Alternatives below if PATH is empty.
+hf download Blebot0/semantic-api-firewall-classifier-lora \
   --local-dir outputs/classifier/adapter-bundle
+# or:  huggingface-cli download Blebot0/semantic-api-firewall-classifier-lora --local-dir outputs/classifier/adapter-bundle
+# or:  python -c "from huggingface_hub import snapshot_download; snapshot_download('Blebot0/semantic-api-firewall-classifier-lora', local_dir='outputs/classifier/adapter-bundle')"
+
 mkdir -p outputs/classifier/adapter
 cp -a outputs/classifier/adapter-bundle/qwen15b/. outputs/classifier/adapter/
 ```
