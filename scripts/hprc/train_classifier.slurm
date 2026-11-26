@@ -46,8 +46,12 @@ echo "=== saf-clf-lora mode=$MODE host=$(hostname) cuda=${CUDA_VISIBLE_DEVICES:-
 python -V
 python -c "import torch; print('torch', torch.__version__, 'cuda', torch.cuda.is_available())"
 
-python scripts/generate_classifier_seed_data.py
+# Do NOT regenerate seed data here — it overwrites Nikitha's
+# data/classifier/*.jsonl. Train on whatever is already on disk.
 python scripts/train_classifier.py --data-check
+echo "Data files:"
+wc -l data/classifier/*.jsonl
+
 
 if [[ "$MODE" == "--dry-run" || "$MODE" == "dry-run" ]]; then
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/train_classifier.py \
