@@ -19,11 +19,42 @@ This repository contains the shared implementation for an academic, controlled-l
 | Full project proposal | [`docs/PROJECT_PROPOSAL.md`](docs/PROJECT_PROPOSAL.md) |
 | Team roster | [`docs/TEAM.md`](docs/TEAM.md) |
 | Classifier training / HPRC | [`src/classifier/README.md`](src/classifier/README.md), [`scripts/hprc/`](scripts/hprc/) |
+| Classifier model choice | [`src/classifier/MODEL_CHOICE.md`](src/classifier/MODEL_CHOICE.md) |
 | Classifier methods write-up | [`docs/CLASSIFIER_METHODS.md`](docs/CLASSIFIER_METHODS.md) |
 | Phase notes (working checklists) | `phase1-environment/` … `phase4-eval-demo/` |
 | Runnable service code | `src/<component>/` (each folder has its own README) |
 
 Contracts under `docs/contracts/` are **frozen** for kickoff. Change them only through a pull request and team coordination.
+
+---
+
+## Intent classifier models (Hugging Face)
+
+LoRA sequence classifier (`safe` / `unsafe`). Adapters are **not** in git — pull from Hub.
+
+**Adapter bundle (public):** [`Blebot0/semantic-api-firewall-classifier-lora`](https://huggingface.co/Blebot0/semantic-api-firewall-classifier-lora)
+
+| Use | Base model (HF) | Adapter folder | Hparams | Held-out F1 |
+|-----|-----------------|----------------|---------|-------------|
+| **Serving default** | [`Qwen/Qwen2.5-1.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | [`qwen15b/`](https://huggingface.co/Blebot0/semantic-api-firewall-classifier-lora/tree/main/qwen15b) | lr=2e-4, LoRA r=16, α=32 | ≈ **0.962** |
+| **Contingency** (if 1.5B is too big) | [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [`qwen05b/`](https://huggingface.co/Blebot0/semantic-api-firewall-classifier-lora/tree/main/qwen05b) | lr=1e-4, LoRA r=16, α=32 | ≈ **0.921** |
+
+```bash
+# Download adapters
+huggingface-cli download Blebot0/semantic-api-firewall-classifier-lora \
+  --local-dir outputs/classifier/adapter-bundle
+mkdir -p outputs/classifier/adapter
+cp -a outputs/classifier/adapter-bundle/qwen15b/. outputs/classifier/adapter/
+
+# Serve (defaults match .env.example)
+export CLASSIFIER_BASE_MODEL=Qwen/Qwen2.5-1.5B-Instruct
+export CLASSIFIER_ADAPTER_DIR=outputs/classifier/adapter
+# Contingency: CLASSIFIER_BASE_MODEL=Qwen/Qwen2.5-0.5B-Instruct
+#              CLASSIFIER_ADAPTER_DIR=outputs/classifier/adapter-0.5b
+#              (cp -a …/qwen05b/. outputs/classifier/adapter-0.5b/)
+```
+
+Base weights download from Hugging Face on first load (`HF_TOKEN` in `.env` if the Hub requires it). More detail: [`MODEL_CHOICE.md`](src/classifier/MODEL_CHOICE.md).
 
 ---
 
