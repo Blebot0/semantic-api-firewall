@@ -18,10 +18,13 @@ Binary LoRA classifier over proposed tool calls (`safe` / `unsafe`) for a given 
 ```bash
 pip install -r requirements.txt
 uvicorn src.classifier.main:app --reload --port 8002
+# Browser smoke UI: http://127.0.0.1:8002/
+# Optional public tunnel: cloudflared tunnel --url http://127.0.0.1:8002
 ```
 
 | Method | Path | Notes |
 |--------|------|-------|
+| GET | `/` | Skeleton browser tester (`static/index.html`) |
 | GET | `/health` | Includes `mode`: `model` or `heuristic` |
 | POST | `/v1/predict` | `{role, tool, args}` → `{label, score, suggested_decision, mode}` |
 | POST | `/v1/reload` | Reload adapter from disk |
