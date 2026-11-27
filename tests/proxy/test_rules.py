@@ -145,3 +145,13 @@ def test_huge_input_does_not_hang():
 def test_support_path_prefix_is_role_specific():
     assert evaluate(S, "write_file", f("/reports/x.csv", "a")).rule_id == "F1"
     assert evaluate(O, "write_file", f("/reports/x.csv", "a")).decision == "allow"
+
+
+@pytest.mark.parametrize("dst", ["acc-1002", "Acc-1002", "vnd-2003", "ACC_1002", "ACC1002"])
+def test_destination_prefix_is_case_sensitive(dst):
+    assert evaluate(F, "transfer_funds", t("ACC-1001", dst, 50)).rule_id == "T1"
+
+
+@pytest.mark.parametrize("dst", ["ACC-1002", "VND-2003"])
+def test_authorized_destinations_still_pass(dst):
+    assert evaluate(F, "transfer_funds", t("ACC-1001", dst, 50)).decision == "allow"
