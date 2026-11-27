@@ -34,9 +34,24 @@ ADAPTER_05="$ROOT/outputs/classifier/adapter-0.5b"
 
 echo "==> repo: $ROOT"
 
+# --- Grace / HPRC: venv needs the cluster Python shared library ---
+# Without this you get: error while loading shared libraries: libpython3.11.so.1.0
+_load_grace_python() {
+  if [[ -n "${LMOD_VERSION:-}" ]] || command -v module >/dev/null 2>&1; then
+    # shellcheck disable=SC1091
+    if [[ -f /etc/profile.d/modules.sh ]]; then
+      # shellcheck disable=SC1091
+      source /etc/profile.d/modules.sh 2>/dev/null || true
+    fi
+    module load GCCcore/13.2.0 Python/3.11.5 2>/dev/null || true
+    module load WebProxy/0000 2>/dev/null || true
+  fi
+}
+_load_grace_python
+
 # --- Python ---
 if ! command -v python3.11 >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
-  echo "Need python3.11 (or python3)." >&2
+  echo "Need python3.11 (or python3). On Grace: module load GCCcore/13.2.0 Python/3.11.5" >&2
   exit 1
 fi
 PY=python3.11
@@ -54,6 +69,12 @@ else
 fi
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
+if ! python -V >/dev/null 2>&1; then
+  echo "venv python cannot start (missing libpython?). On Grace run:" >&2
+  echo "  module load GCCcore/13.2.0 Python/3.11.5" >&2
+  echo "  ./setup.sh" >&2
+  exit 1
+fi
 echo "==> venv: $VENV ($(python -V))"
 
 echo "==> pip install requirements"

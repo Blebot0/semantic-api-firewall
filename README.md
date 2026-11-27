@@ -78,6 +78,8 @@ AI Agent  →  Semantic Proxy  →  Mock Tools / APIs
 git clone git@github.com:Blebot0/semantic-api-firewall.git
 cd semantic-api-firewall
 chmod +x setup.sh
+# On Grace HPRC first (or let setup.sh try):
+#   module load GCCcore/13.2.0 Python/3.11.5
 ./setup.sh                 # venv, deps, .env, download HF adapters (1.5B + 0.5B)
 # ./setup.sh --lite        # same, but point .env at 0.5B contingency
 # ./setup.sh --minimal     # skip torch/peft (adapters + API deps only)
