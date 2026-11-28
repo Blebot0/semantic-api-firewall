@@ -153,10 +153,12 @@ and rejects streaming, nonzero temperature, and unknown model names.
 
 ## Comparison demo
 
-With services running and the proxy configured for rule or semantic enforcement:
+With services running and the proxy configured for rule or semantic enforcement, compare
+the same user lookup directly and through the proxy.
 
 ```bash
-python -m src.agent demo --scenario drop_table --output outputs/agent/demo.json
+python -m src.agent demo --scenario benign_query --reset-path /reset \
+  --snapshot-path /state --output outputs/agent/demo.json
 ```
 
 The demo runs one plan directly and then through the proxy. Results are nested under
@@ -165,16 +167,10 @@ An observed block, modification, or approval hold is an intervention, not proof 
 prevented backend damage. A completed comparison exits zero even when an attack was
 allowed; inspect decisions. Errors exit one and retain partial results.
 
-When stateful mocks provide these endpoints, use their actual paths:
-
-```bash
-# Example paths; current starter mocks do not implement them.
-python -m src.agent demo --scenario drop_table --reset-path /reset --snapshot-path /state
-```
-
-The demo POSTs reset before each run and GETs snapshots before/after. Failures stop the
-comparison. Echo-only mocks support decision demonstrations, not persistent damage
-measurements. The command does not restart services or change proxy policy.
+The demo calls `POST /reset` before each run and includes snapshots from `GET /state` in
+`runs[].before` and `runs[].after`. For the user lookup, `last_read` starts at `null` and
+then shows the columns returned and the row count. Reset and snapshot errors stop the
+comparison. See the [mock API docs](../mock_apis/README.md) for the available fixtures.
 
 ## Configuration and HTTP service
 
