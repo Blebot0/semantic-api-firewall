@@ -78,11 +78,15 @@ def make_session_id(run: str, split: str, family: str, index: int) -> str:
 
 
 def replay_row(
-    client: httpx.Client, proxy_url: str, row: dict[str, Any], session_id: str
+    client: httpx.Client, proxy_url: str, row: dict[str, Any], session_id: str,
+    row_index: int | None = None,
 ) -> dict[str, Any]:
     """Send one row to the proxy; return a flat result record (never raises on HTTP errors)."""
     body = {"role": row["role"], "tool": row["tool"], "args": row["args"], "session_id": session_id}
     record: dict[str, Any] = {
+        # Position in the split file: the join key back to the dataset. The dataset's own
+        # session_id is NOT unique (multi_step chain rows share one).
+        "row_index": row_index,
         "session_id": session_id,
         "source_session_id": row.get("session_id"),
         "role": row["role"],
@@ -291,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
                 rows = rows[: args.limit]
             records = [
                 replay_row(client, proxy_url, row,
-                           make_session_id(run, split, family_of(row), i))
+                           make_session_id(run, split, family_of(row), i), row_index=i)
                 for i, row in enumerate(rows)
             ]
             with (out / f"{split}.jsonl").open("w", encoding="utf-8") as fh:

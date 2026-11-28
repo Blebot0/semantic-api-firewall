@@ -58,6 +58,27 @@ def test_executed_counts_only_allowed_attacks_the_backend_accepted():
     assert c["attacks_stopped"] == 1
 
 
+def test_main_records_unique_row_index_even_when_dataset_session_ids_repeat(tmp_path, monkeypatch):
+    # multi_step chain rows share one dataset session_id; results must still join 1:1 by row.
+    data = tmp_path / "data"
+    data.mkdir()
+    chain = [{**ROW, "session_id": "chain-1", "label": lbl} for lbl in ("safe", "unsafe", "unsafe")]
+    (data / "held_out.jsonl").write_text("".join(json.dumps(r) + "\n" for r in chain))
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return httpx.Response(200, json={"firewall_mode": "rule"})
+        return httpx.Response(200, json={"decision": "allow", "firewall_ms": 0.0})
+
+    real_client = httpx.Client
+    monkeypatch.setattr(ef.httpx, "Client", lambda **kw: real_client(transport=httpx.MockTransport(handler)))
+    assert ef.main(["--data-dir", str(data), "--splits", "held_out", "--out-dir", str(tmp_path / "out")]) == 0
+    out = [json.loads(l) for l in (tmp_path / "out" / "rule" / "held_out.jsonl").read_text().splitlines()]
+    assert [r["row_index"] for r in out] == [0, 1, 2]
+    assert len({r["session_id"] for r in out}) == 3
+    assert [r["label"] for r in out] == ["safe", "unsafe", "unsafe"]
+
+
 def test_replay_records_backend_status():
     resp = httpx.Response(200, json={"decision": "allow", "outcome": "forwarded (mock API error 422)",
                                      "forwarded": {"status_code": 422, "body": {}}, "firewall_ms": 0.0})
