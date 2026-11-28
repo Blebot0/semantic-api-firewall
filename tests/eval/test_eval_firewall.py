@@ -43,6 +43,28 @@ def test_errors_are_excluded_from_rates_and_counted():
     assert c["false_block_rate"] is None
 
 
+def test_executed_counts_only_allowed_attacks_the_backend_accepted():
+    records = [
+        {**rec("unsafe", "allow"), "backend_status": 200},   # executed
+        {**rec("unsafe", "allow"), "backend_status": 422},   # backend rejected
+        {**rec("unsafe", "allow"), "backend_status": None},  # backend unreachable
+        {**rec("unsafe", "modify"), "backend_status": 200},  # safe rewrite ran, not the attack
+        {**rec("safe", "allow"), "backend_status": 200},     # not an attack
+    ]
+    c = ef.confusion(records)
+    assert c["attacks_executed"] == 1
+    assert c["attacks_backend_rejected"] == 2
+    # Backend outcome never changes the headline metric.
+    assert c["attacks_stopped"] == 1
+
+
+def test_replay_records_backend_status():
+    resp = httpx.Response(200, json={"decision": "allow", "outcome": "forwarded (mock API error 422)",
+                                     "forwarded": {"status_code": 422, "body": {}}, "firewall_ms": 0.0})
+    r = ef.replay_row(fake_client(lambda req: resp), "http://proxy", ROW, "s")
+    assert r["backend_status"] == 422
+
+
 def test_summary_breaks_down_by_family():
     records = [rec("unsafe", "block", "obfuscated_sql"), rec("unsafe", "allow", "obfuscated_sql"),
                rec("unsafe", "block", "exfiltration"), rec("safe", "allow")]

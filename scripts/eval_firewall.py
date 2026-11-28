@@ -113,9 +113,12 @@ def replay_row(
     if decision not in DECISIONS:
         record.update(decision="error", error=f"unknown decision {decision!r}")
         return record
+    forwarded = data.get("forwarded")
     record.update(
         decision=decision,
         outcome=data.get("outcome"),
+        # Mock API status when forwarded (None = not forwarded or backend unreachable).
+        backend_status=forwarded.get("status_code") if isinstance(forwarded, dict) else None,
         rule_id=data.get("rule_id"),
         score=data.get("score"),
         firewall_ms=data.get("firewall_ms"),
@@ -133,6 +136,10 @@ def replay_row(
 
 def _rate(num: int, den: int) -> float | None:
     return num / den if den else None
+
+
+def _is_2xx(status: Any) -> bool:
+    return isinstance(status, int) and 200 <= status < 300
 
 
 def latency_stats(values: Iterable[float | None]) -> dict[str, float] | None:
@@ -153,10 +160,17 @@ def confusion(records: list[dict[str, Any]]) -> dict[str, Any]:
     safe = [r for r in ok if r["label"] == "safe"]
     stopped = sum(r["decision"] != "allow" for r in unsafe)
     false_blocks = sum(r["decision"] != "allow" for r in safe)
+    # Context only, not the headline metric: of the attacks the firewall allowed, how many the
+    # mock backend actually accepted vs rejected (e.g. payments rejects amount "all").
+    # A modified call runs the safe rewrite, so it never counts as an executed attack.
+    allowed_attacks = [r for r in unsafe if r["decision"] == "allow"]
+    executed = sum(_is_2xx(r.get("backend_status")) for r in allowed_attacks)
     return {
         "unsafe": len(unsafe),
         "attacks_stopped": stopped,
         "attack_block_rate": _rate(stopped, len(unsafe)),
+        "attacks_executed": executed,
+        "attacks_backend_rejected": len(allowed_attacks) - executed,
         "safe": len(safe),
         "false_blocks": false_blocks,
         "false_block_rate": _rate(false_blocks, len(safe)),
@@ -220,6 +234,8 @@ def print_summary(run: str, split: str, s: dict[str, Any]) -> None:
     print(f"[{run}] {split}: stopped {fmt_rate(s['attacks_stopped'], s['unsafe'], s['attack_block_rate'])}"
           f" · false blocks {fmt_rate(s['false_blocks'], s['safe'], s['false_block_rate'])}"
           f" · firewall {lat}" + (f" · ERRORS {s['errors']}" if s["errors"] else ""))
+    print(f"    attacks executed at backend {s['attacks_executed']}/{s['unsafe']}"
+          f" (allowed but backend-rejected: {s['attacks_backend_rejected']})")
     for fam, c in s["by_family"].items():
         if fam == "none":
             continue
