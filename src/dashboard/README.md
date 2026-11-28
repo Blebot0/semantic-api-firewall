@@ -18,7 +18,14 @@ Point the proxy at it with `DASHBOARD_URL=http://127.0.0.1:8003`. In Docker it i
 - Live table (polls every 2 s, incremental): time, firewall mode, role, tool, decision, score,
   latency, outcome, session. Click a row (or Enter) to see `args`, `modified_args` and ids.
 - Tiles: calls / allow / modify / block / human approval for the current filter.
-- Filters: role, tool, decision, attack family, firewall mode. Pause / resume.
+- Filters: role, tool, decision, attack family, firewall mode, free-text search (args, outcome,
+  session). Click a session id to show only that session (removable chip). Pause / resume.
+- **Score**: classifier P(unsafe), only produced in `semantic` mode. Other modes show `n/a`
+  (hover for why); the column hides itself when nothing in view has a score.
+- **Eval line**: when eval-harness rows are in view, shows attacks stopped / false blocks for
+  them (attack family from the session id, `none` = safe; stopped = decision ≠ allow, same as
+  `scripts/eval_firewall.py`). Filter by firewall mode to compare modes live.
+- **Export CSV** of the current view (cells quoted; formula-injection safe).
 
 Attack family comes from eval-harness session ids (`eval-<run>-<split>-<family>-<n>`, see
 `scripts/eval_firewall.py`); other sessions show none. If the audit contract later adds an
@@ -30,7 +37,7 @@ Attack family comes from eval-harness session ids (`eval-<run>-<split>-<family>-
 |--------|------|-------|
 | GET | `/health` | Status, stored / max / evicted counts |
 | POST | `/events` | One AuditEvent ([schema](../../docs/contracts/audit_event.schema.json)); JSON only |
-| GET | `/events` | Newest first. Query: `limit` (≤1000), `after` (seq, for polling), `role`, `tool`, `decision`, `firewall_mode`, `attack_family` |
+| GET | `/events` | Newest first. Query: `limit` (≤1000), `after` (seq, for polling), `role`, `tool`, `session_id`, `decision`, `firewall_mode`, `attack_family` |
 | DELETE | `/events` | Clear the log. Needs header `X-Dashboard-Token: $DASHBOARD_ADMIN_TOKEN`; **disabled** when the token isn't set |
 | GET | `/` | UI |
 
@@ -63,6 +70,7 @@ dashboard treats every field as hostile:
 | Malformed / forged events (A04, A08) | Strict validation against the frozen schema: unknown fields rejected, enums enforced, lengths bounded, finite numbers, ISO timestamps |
 | Cross-site forged writes | `POST` accepts `application/json` only (no CORS-"simple" form/text posts); no CORS enabled |
 | Resource exhaustion | Bounded ring buffer; body size cap; `Content-Length` required (chunked rejected) |
+| CSV / formula injection | Exported cells starting with `= + - @` tab / CR are prefixed with `'`; every cell is quoted |
 | Information exposure (A01/A05) | 422 errors never echo submitted input; interactive `/docs` disabled |
 | Privileged action (A01) | Clearing needs a configured token, checked in constant time; off by default |
 
@@ -74,5 +82,5 @@ than the current `8003:8003`.
 ## Tests
 
 ```bash
-python -m pytest tests/dashboard
+python -m pytest tests/dashboard   # API + security; JS logic tests run under Node if installed
 ```

@@ -113,6 +113,7 @@ def test_filters_and_incremental_polling(client):
     assert ids(role="finance_agent") == ["a"]
     assert ids(attack_family="obfuscated_sql") == ["b", "a"]
     assert ids(after=2) == ["c"]
+    assert ids(session_id="demo-01") == ["c"]
     assert ids(limit=1) == ["c"]
     assert client.get("/events", params={"decision": "nope"}).status_code == 422
 

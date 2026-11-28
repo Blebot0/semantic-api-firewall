@@ -210,11 +210,13 @@ def list_events(
     after: int = Query(0, ge=0, description="Only events with seq > after (incremental polling)"),
     role: str | None = Query(None, max_length=256),
     tool: str | None = Query(None, max_length=256),
+    session_id: str | None = Query(None, max_length=256),
     decision: Decision | None = None,
     firewall_mode: FirewallMode | None = None,
     attack_family: str | None = Query(None, max_length=64),
 ) -> dict[str, Any]:
-    return store.query(after, limit, {"role": role, "tool": tool, "decision": decision,
+    return store.query(after, limit, {"role": role, "tool": tool, "session_id": session_id,
+                                      "decision": decision,
                                       "firewall_mode": firewall_mode, "attack_family": attack_family})
 
 
