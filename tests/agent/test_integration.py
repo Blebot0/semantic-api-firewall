@@ -22,10 +22,13 @@ class IntegrationTests(unittest.TestCase):
         from src.mock_apis.main import app as mock_app
         from src.proxy import main as proxy
 
+        # The proxy owns a process-wide audit worker. Do not run its shutdown
+        # lifespan here: other integration/proxy tests use the same application.
+        gateway = TestClient(proxy.app)
+        self.addCleanup(gateway.close)
         with (
             TestClient(mock_app) as mocks,
             TestClient(dashboard.app) as audit,
-            TestClient(proxy.app) as gateway,
         ):
 
             def backend(request):
@@ -84,6 +87,10 @@ class IntegrationTests(unittest.TestCase):
                         time.sleep(0.01)
                 self.assertEqual(audit.get("/events").json()["count"], 3)
                 audit.delete("/events")
+
+        if hasattr(proxy, "_audit_thread"):
+            self.assertTrue(proxy._audit_thread.is_alive())
+            self.assertFalse(proxy.HTTP.is_closed)
 
 
 if __name__ == "__main__":

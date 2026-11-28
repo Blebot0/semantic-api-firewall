@@ -32,9 +32,9 @@ FIREWALL_MODE=rule uvicorn src.proxy.main:app --port 8000
 python -m src.agent run --scenario drop_table --mode proxy
 ```
 
-The current starter proxy has basic rules. Full rules, modification policy, and
-firewall-only timings require the completed proxy implementation. The agent's
-`--mode proxy` does not change the proxy's configured firewall mode.
+Current `main` includes the completed proxy: full rules, modification policy, and
+firewall-only timings are available. Set `FIREWALL_MODE` when starting the proxy;
+the agent's `--mode proxy` does not change that configured firewall mode.
 
 ## Scenarios and roles
 
