@@ -23,8 +23,10 @@ Results go to phase4-eval-demo/results/<run>/ (per-row JSONL + summary.json).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
+import platform
 import sys
 import time
 from collections import Counter, defaultdict
@@ -61,6 +63,12 @@ def load_rows(path: Path) -> list[dict[str, Any]]:
                 raise ValueError(f"{path}:{line_no}: bad label {row['label']!r}")
             rows.append(row)
     return rows
+
+
+def data_fingerprint(path: Path, rows_used: int) -> dict[str, Any]:
+    """Checksum of the split file, so results from different data versions are never mixed."""
+    return {"file": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "rows_used": rows_used}
 
 
 def family_of(row: dict[str, Any]) -> str:
@@ -285,6 +293,9 @@ def main(argv: list[str] | None = None) -> int:
             "classifier_health": classifier_health,
             "data_dir": str(args.data_dir),
             "limit": args.limit,
+            # Client host; for local runs this is where the proxy/classifier ran too. Latency
+            # measured on a CPU-only laptop is not comparable with a GPU run.
+            "host": {"platform": platform.platform(), "machine": platform.machine()},
             "metric_convention": "stopped / false block = decision != allow",
             "splits": {},
         }
@@ -301,7 +312,10 @@ def main(argv: list[str] | None = None) -> int:
             with (out / f"{split}.jsonl").open("w", encoding="utf-8") as fh:
                 for rec in records:
                     fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            summary["splits"][split] = summarize(records)
+            summary["splits"][split] = {
+                "data": data_fingerprint(args.data_dir / f"{split}.jsonl", len(rows)),
+                **summarize(records),
+            }
             print_summary(run, split, summary["splits"][split])
 
     summary["finished_at"] = datetime.now(timezone.utc).isoformat()

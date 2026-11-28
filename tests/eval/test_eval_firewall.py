@@ -77,6 +77,12 @@ def test_main_records_unique_row_index_even_when_dataset_session_ids_repeat(tmp_
     assert [r["row_index"] for r in out] == [0, 1, 2]
     assert len({r["session_id"] for r in out}) == 3
     assert [r["label"] for r in out] == ["safe", "unsafe", "unsafe"]
+    summary = json.loads((tmp_path / "out" / "rule" / "summary.json").read_text())
+    import hashlib
+    assert summary["splits"]["held_out"]["data"] == {
+        "file": "held_out.jsonl", "rows_used": 3,
+        "sha256": hashlib.sha256((data / "held_out.jsonl").read_bytes()).hexdigest()}
+    assert summary["host"]["platform"]
 
 
 def test_replay_records_backend_status():
