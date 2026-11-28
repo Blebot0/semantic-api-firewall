@@ -59,6 +59,7 @@ services:
     environment:
       PORT: "8000"
       FIREWALL_MODE: "${FIREWALL_MODE:-passthrough}"
+      SEMANTIC_POLICY: "${SEMANTIC_POLICY:-on}"
       MOCK_APIS_URL: "${MOCK_APIS_URL:-http://mock_apis:8001}"
       CLASSIFIER_URL: "${CLASSIFIER_URL:-http://classifier:8002}"
       DASHBOARD_URL: "${DASHBOARD_URL:-http://dashboard:8003}"
