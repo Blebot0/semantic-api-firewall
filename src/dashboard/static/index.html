@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Semantic API Firewall · Audit</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Semantic API Firewall <span class="sub">audit log</span></h1>
+    <div class="status">
+      <span id="conn" class="conn" aria-live="polite">connecting…</span>
+      <button id="pause" type="button" aria-pressed="false">Pause</button>
+    </div>
+  </header>
+
+  <section class="tiles" aria-label="Decision counts for the current filter">
+    <div class="tile"><span class="n" id="t-total">0</span><span class="l">calls</span></div>
+    <div class="tile allow"><span class="n" id="t-allow">0</span><span class="l">allow</span></div>
+    <div class="tile modify"><span class="n" id="t-modify">0</span><span class="l">modify</span></div>
+    <div class="tile block"><span class="n" id="t-block">0</span><span class="l">block</span></div>
+    <div class="tile human_approval"><span class="n" id="t-human_approval">0</span><span class="l">human approval</span></div>
+  </section>
+
+  <section class="filters" aria-label="Filters">
+    <label>Role <select data-filter="role"><option value="">all</option></select></label>
+    <label>Tool <select data-filter="tool"><option value="">all</option></select></label>
+    <label>Decision <select data-filter="decision"><option value="">all</option></select></label>
+    <label>Attack family <select data-filter="attack_family"><option value="">all</option></select></label>
+    <label>Firewall mode <select data-filter="firewall_mode"><option value="">all</option></select></label>
+    <button id="reset" type="button">Clear filters</button>
+    <span id="shown" class="shown"></span>
+  </section>
+
+  <main>
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th><th>Mode</th><th>Role</th><th>Tool</th><th>Decision</th>
+          <th class="num">Score</th><th class="num">Latency</th><th>Outcome</th><th>Session</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" class="empty">No audit events yet. Send a tool call through the proxy.</p>
+  </main>
+</body>
+</html>
