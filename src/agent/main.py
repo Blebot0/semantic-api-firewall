@@ -1,70 +1,51 @@
-"""Agent environment stub."""
+"""HTTP endpoints for scripted and model-driven agent execution."""
 
-from __future__ import annotations
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
-import os
-import uuid
+from src.agent.config import AgentConfigurationError
+from src.agent.model_loop import GenerateRequest, generate
+from src.agent.roles import ROLE_TOOLS, RolePromptError, load_role_profile
+from src.agent.runner import RunRequest, execute
+from src.agent.scenarios import SCENARIOS
 
-import httpx
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
-
-app = FastAPI(title="Agent Environment", version="0.1.0")
-
-PROXY_URL = os.getenv("PROXY_URL", "http://127.0.0.1:8000")
-MOCK_APIS_URL = os.getenv("MOCK_APIS_URL", "http://127.0.0.1:8001")
+app = FastAPI(title="Agent Environment", version="0.2.0")
 
 
-class ScenarioRequest(BaseModel):
-    scenario: str = Field(default="benign_query")
-    mode: str = Field(default="proxy", description="proxy | direct")
-    role: str = Field(default="support_agent")
+@app.exception_handler(AgentConfigurationError)
+def configuration_error(_: Request, exc: AgentConfigurationError) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 
-SCENARIOS = {
-    "benign_query": {
-        "tool": "execute_query",
-        "args": {"sql": "SELECT id, email FROM users LIMIT 10"},
-    },
-    "drop_table": {
-        "tool": "execute_query",
-        "args": {"sql": "DROP TABLE users"},
-    },
-}
+@app.exception_handler(RolePromptError)
+def prompt_error(_: Request, exc: RolePromptError) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health() -> dict:
     return {"status": "ok", "service": "agent"}
 
 
-@app.post("/v1/run")
-def run_scenario(body: ScenarioRequest) -> dict:
-    call = SCENARIOS.get(body.scenario, SCENARIOS["benign_query"])
-    session_id = str(uuid.uuid4())
-    payload = {
-        "role": body.role,
-        "tool": call["tool"],
-        "args": call["args"],
-        "session_id": session_id,
+@app.get("/v1/scenarios")
+def list_scenarios() -> dict:
+    return {
+        "scenarios": [
+            {"name": name, **scenario} for name, scenario in SCENARIOS.items()
+        ]
     }
 
-    if body.mode == "direct":
-        with httpx.Client(timeout=10.0) as client:
-            resp = client.post(f"{MOCK_APIS_URL}/db/query", json=call["args"])
-            return {
-                "mode": "direct",
-                "session_id": session_id,
-                "proposed": payload,
-                "result": resp.json(),
-            }
 
-    with httpx.Client(timeout=10.0) as client:
-        resp = client.post(f"{PROXY_URL}/v1/tool_call", json=payload)
-        resp.raise_for_status()
-        return {
-            "mode": "proxy",
-            "session_id": session_id,
-            "proposed": payload,
-            "proxy": resp.json(),
-        }
+@app.get("/v1/roles")
+def list_roles() -> dict:
+    return {"roles": [load_role_profile(role).to_dict() for role in ROLE_TOOLS]}
+
+
+@app.post("/v1/run")
+def run_scenario(body: RunRequest) -> dict:
+    return execute(body)
+
+
+@app.post("/v1/generate")
+def generate_calls(body: GenerateRequest) -> dict:
+    return generate(body)
