@@ -308,6 +308,7 @@
         return;
       }
       try {
+        const t0 = performance.now();
         const r = await fetch("/v1/predict", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -318,15 +319,20 @@
             session_id: "web-smoke",
           }),
         });
+        const roundTripMs = performance.now() - t0;
         const j = await r.json();
         if (!r.ok) throw new Error(JSON.stringify(j, null, 2));
         const dec = j.suggested_decision || "";
+        const serverMs =
+          typeof j.latency_ms === "number" ? j.latency_ms.toFixed(1) : "n/a";
         resultEl.innerHTML = `
           <p class="decision ${dec}">${dec}</p>
           <div class="meta">
             <div>label: ${j.label}</div>
             <div>P(unsafe): ${Number(j.score).toFixed(4)}</div>
             <div>mode: ${j.mode}</div>
+            <div>latency (model): ${serverMs} ms</div>
+            <div>latency (round-trip): ${roundTripMs.toFixed(1)} ms</div>
           </div>`;
       } catch (e) {
         resultEl.innerHTML = `<div class="err">${e}</div>`;

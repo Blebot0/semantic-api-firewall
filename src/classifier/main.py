@@ -6,6 +6,7 @@ exists; otherwise serves a heuristic fallback so the proxy can integrate.
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -41,6 +42,7 @@ class PredictResponse(BaseModel):
     score: float
     suggested_decision: str
     mode: str
+    latency_ms: float = Field(..., description="Server-side predict time in milliseconds")
 
 
 @app.on_event("startup")
@@ -68,10 +70,13 @@ def reload_model() -> dict[str, str]:
 
 @app.post("/v1/predict", response_model=PredictResponse)
 def predict_endpoint(body: PredictRequest) -> PredictResponse:
+    t0 = time.perf_counter()
     result = get_engine().predict(body.role, body.tool, body.args)
+    latency_ms = (time.perf_counter() - t0) * 1000.0
     return PredictResponse(
         label=result.label,
         score=result.score,
         suggested_decision=result.suggested_decision,
         mode=result.mode,
+        latency_ms=round(latency_ms, 2),
     )
