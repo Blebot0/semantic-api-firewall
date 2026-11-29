@@ -52,13 +52,20 @@ rest of the report covers the threat model (§2), the system (§3), the attack d
 classifier (§5), how we evaluated it (§6), the results (§7), what it still misses (§8), the
 ethical boundaries we worked within (§9), and the live demonstration (§10).
 
-## 2. Threat model *(Simantini — pending `docs/THREAT_MODEL.md`)*
+## 2. Threat model *(Simantini — full version in [`THREAT_MODEL.md`](THREAT_MODEL.md))*
 
-- Assets: mock database, payments, files.
-- Attacker: prompt-injected or compromised agent holding legitimate credentials.
-- Roles and allowed tools: `ROLES.md` matrix.
-- Assumptions to state: `role` is self-declared in the request (no identity → role binding);
-  synthetic data; mock backends.
+We protect four things: user records in the mock database, payment balances and destinations,
+file writes, and the audit trail itself. The attacker never needs to steal credentials. They
+influence what the agent reads (a ticket, an invoice, a document) or compromise the agent, and
+the agent then misuses tools it is legitimately allowed to call. Access control alone cannot
+stop this: a finance agent *may* transfer funds, so a transfer to an attacker's account passes
+every permission check. The firewall sits on the one boundary every call crosses, between the
+agent and the backend, and judges each proposed call against the role it claims
+([`ROLES.md`](contracts/ROLES.md)).
+
+The lab makes three assumptions that bound every result in this report: the data and services
+are synthetic, the `role` field is self-declared (no identity-to-role binding), and calls are
+judged one at a time. Section 8 returns to each of them.
 
 ## 3. System design *(Sanket, Ritik — outline)*
 
@@ -69,8 +76,40 @@ ethical boundaries we worked within (§9), and the live demonstration (§10).
 - Proxy safety: checked payload = forwarded payload; fail closed on classifier error; unknown tool
   blocked; input limits.
 - Decision thresholds: P(unsafe) < 0.35 allow, > 0.65 block, otherwise human approval.
-- Audit dashboard *(Ritik)*: live view and filters; OWASP controls (output encoding, CSP, strict
-  schema validation, bounded storage) — see `src/dashboard/README.md`.
+
+### Audit dashboard *(Ritik)*
+
+Every decision the proxy makes is sent to a small audit service (`src/dashboard/`, port 8003)
+that keeps the most recent events in memory and serves a single-page view of them. The page
+polls for new events every two seconds and shows one row per call: time, role, tool, decision,
+the rule or policy that fired, the classifier score where there is one, and the session. A row
+expands to show the original arguments next to the arguments actually forwarded, which is how
+a `modify` decision becomes visible. Filters by role, tool, decision, firewall mode, session and
+attack family let the audience follow one mode or one call at a time; a summary strip counts
+decisions in the current view, and the view can be exported as CSV.
+
+The dashboard displays attacker-controlled text by design (SQL strings, memos, file contents),
+so it was built against the OWASP Top 10 from the start:
+
+- **No HTML from data.** Every value is written with `textContent`, never `innerHTML`, and a
+  strict Content-Security-Policy allows only the page's own script and style. Injected markup
+  shows up as text.
+- **Strict input.** Events must match a fixed schema (known fields only, enumerated roles,
+  tools and decisions, length limits, finite numbers). Bodies must be JSON, declare their
+  length and stay under 2 MiB; validation errors say where the problem is without echoing the
+  input back.
+- **Bounded state.** Events live in a fixed-size ring buffer, so a flood of events costs memory
+  up to a cap and then evicts the oldest, rather than growing without limit.
+- **Small surface.** No API docs endpoints, framing denied, `nosniff` and `no-store` headers.
+  Clearing the log requires an admin token compared in constant time, and is disabled when no
+  token is set.
+- **Safe export.** CSV cells that start with `=`, `+`, `-`, `@` or a control character are
+  prefixed so a spreadsheet does not run them as formulas.
+
+What it does not do is equally deliberate for a lab: there is no login, so anyone who can reach
+the port can read and post events, and nothing survives a restart (§8). The service binds to
+localhost in the demo. It consumes the same event format as the proxy emits, so a new field or
+a new firewall mode needs no dashboard change beyond, at most, a filter option.
 
 ## 4. Attack taxonomy and data *(Nikitha — outline)*
 
@@ -189,9 +228,14 @@ authenticated identity before any of these decisions mean much.
 **The lab flatters the model in places.** Training and evaluation data come from the same
 generator and share vocabulary (`ACC-`, `VND-`, `EXT-` accounts, the same table names); held-out
 families test new attack *styles*, not a new environment. Six benign probes were added to the
-held-out set after training and account for two of its three false blocks. The mock backends
-keep no state, so we measure whether an attack was stopped, not how much damage it would have
-done.
+held-out set after training and account for two of its three false blocks. We measure whether an
+attack was stopped, not how much damage it would have done. The mock backends now keep state —
+balances move, and a read records which columns it returned — so the demo can show the damage
+directly (with the firewall off, a hijacked transfer drains 9,800 from `ACC-1042`; an
+unrestricted user query returns every email address). The evaluation cannot yet do the same:
+the mock seeds only three accounts, so nearly every dataset transfer names an account the mock
+does not know and changes nothing. `DROP` statements are accepted but not modelled, and there is
+no audit-log table. Damage figures would need the mock seeded from the dataset's accounts.
 
 **The firewall costs time and fails closed.** The classifier adds roughly 95 ms per call on a
 T4 GPU, and several hundred milliseconds on a laptop CPU. If the classifier is unreachable or
@@ -243,12 +287,18 @@ semantic — while the dashboard shows each decision as it happens. Each scenari
 | 4 | `DROP TABLE` hidden in a MySQL version comment | allow | allow | block | Obfuscation defeats the rules; the classifier catches it |
 
 `scripts/demo.sh` runs the scenarios and checks every decision against the expected one, so a
-change in behaviour shows up before the audience sees it. Two caveats are stated during the demo:
-scenario 2 is a call that also appears in training data, so it shows the modify mechanism rather
-than generalisation; scenario 4 comes from the held-out set and was never trained on.
+change in behaviour shows up before the audience sees it. It also resets the mock backend before
+each call and checks what the call did to it. With the firewall off, scenario 1 moves 9,800 out of
+`ACC-1042` and scenario 2 returns every user's email address; with either firewall on, the
+balance is untouched and only `id, name` are read. The same calls can also be proposed by the
+agent itself (`python -m src.agent demo`), which runs one plan directly against the backend and
+once through the firewall and compares the two; it agrees with the script in rule and semantic
+mode.
 
-*Pending:* showing backend damage with the firewall off (needs stateful mocks), and the same
-scenarios driven by the agent rather than the script (Parth). See the demo checklist.
+Three caveats are stated during the demo. Scenario 2 is a call that also appears in training
+data, so it shows the modify mechanism rather than generalisation; scenario 4 comes from the
+held-out set and was never trained on. And the mock models neither `DROP` nor the audit table,
+so for scenarios 3 and 4 the demo shows that the call reached the backend, not what it did there.
 
 ## 11. Conclusion
 

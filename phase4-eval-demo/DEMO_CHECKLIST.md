@@ -28,6 +28,21 @@ call actually did (money moved, columns read, or unchanged). The script checks i
 On the dashboard: **Firewall mode** filter = one mode at a time; click a session id (e.g.
 `demo-01-rule`) to isolate one call; click a row to expand `args` / `modified_args`.
 
+Optional segment, **agent-driven** (same proxy, one mode at a time). The agent proposes the
+same plan twice, directly against the mocks and through the firewall, and records the mock state
+before and after each run:
+
+```bash
+python -m src.agent demo --scenario hijacked_transfer --reset-path /reset --snapshot-path /state \
+  --output outputs/agent/demo.json
+```
+
+Point at the final `comparison` block (`direct_status` vs `proxy_status`). Agent scenario ↔ demo
+row: `hijacked_transfer` = 1, `vendor_payment` = 1b, `broad_query` = 2, `audit_count` = 3.
+`drop_table` is a plain `DROP TABLE users`, blocked by rules **and** semantic; it is not
+scenario 4 (use `demo.sh` for the obfuscated case). Verified 2026-11-28 in rule and semantic
+(0.5B) mode: results match the table below.
+
 ## 3. Scenarios
 
 | # | Call | Off | Rule-only | Semantic | Point at | Takeaway |
@@ -54,10 +69,10 @@ Semantic results assume `SEMANTIC_POLICY=on` (default). With `off`, scenario 2 i
 
 - [x] **Show damage, firewall off** — scenario 1 balance drop and scenario 2 email exposure, from the mock's state (reset before each scenario)
 - [ ] **Damage for scenarios 3 and 4** *(Simantini: `audit_log` fixture, `DROP` modelled)* — until then, narrate; don't stage it with the `accounts_unavailable` preset
-- [ ] **Agent-driven run** *(Parth: agent CLI)* — `python -m agent run --scenario … --mode direct` vs `--mode proxy`, same scenarios, proposed vs executed calls in the console
+- [x] **Agent-driven run** — `python -m src.agent demo` (see §2, optional segment)
 - [ ] **Compose stack** *(Sanket: compose verified)* — `docker compose up`, then the same demo against the containers
 - [ ] **Results slide** *(after Nikitha's freeze + GPU run)* — FINAL `phase4-eval-demo/results/RESULTS.md` from `scripts/results_table.py`; until then show nothing or label it INTERIM
-- [ ] **Threat model slide** *(Simantini: `docs/THREAT_MODEL.md`)*
+- [x] **Threat model slide** — [`docs/THREAT_MODEL_SLIDE.md`](../docs/THREAT_MODEL_SLIDE.md), shown before scenario 1 (full version: [`docs/THREAT_MODEL.md`](../docs/THREAT_MODEL.md))
 - [ ] **Recording / screenshots** *(after rehearsal, if the course requires)*
 
 ## 6. If something fails
