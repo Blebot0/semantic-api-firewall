@@ -152,7 +152,7 @@ def describe_effect(before: dict[str, Any], after: dict[str, Any], forwarded: bo
         parts.append(f"files: {after.get('files')}")
     if parts:
         return "; ".join(parts)
-    return "backend unchanged" + ("" if forwarded else " (call not forwarded)")
+    return "unchanged" + ("" if forwarded else " (call not forwarded)")
 
 
 def run(proxy_url: str, client: httpx.Client, mock_url: str = "http://127.0.0.1:8001") -> int:

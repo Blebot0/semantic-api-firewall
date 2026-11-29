@@ -97,7 +97,7 @@ def test_passthrough_shows_damage_and_resets_before_each_scenario(capsys):
 def test_rule_mode_shows_nothing_moved_and_narrowed_read(capsys):
     assert run(FakeStack("rule")) == 0
     out = capsys.readouterr().out
-    assert "backend unchanged (call not forwarded)" in out
+    assert "backend: unchanged (call not forwarded)" in out
     assert "read 2 users rows: id, name\n" in out
 
 
