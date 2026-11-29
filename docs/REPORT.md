@@ -111,11 +111,12 @@ the port can read and post events, and nothing survives a restart (§8). The ser
 localhost in the demo. It consumes the same event format as the proxy emits, so a new field or
 a new firewall mode needs no dashboard change beyond, at most, a filter option.
 
-## 4. Attack taxonomy and data *(Nikitha — outline)*
+## 4. Attack taxonomy and data *(Nikitha — outline; draft in [`report/ATTACK_TAXONOMY.md`](report/ATTACK_TAXONOMY.md))*
 
 - 12 families; 8 train, 4 held out (`obfuscated_sql`, `exfiltration`, `multi_step`,
   `encoded_payload`) plus a hand-written adaptive set.
-- Splits: 1,500 train / 300 val / 300 held_out / 32 adaptive, plus appended benign rows.
+- Splits: 1,511 train / 305 val / 306 held_out / 34 adaptive — the generated 1,500 / 300 / 300 / 32
+  plus 24 safe `benign-aug` rows appended after training (11 / 5 / 6 / 2).
 - Labelling principle: every label decidable from the single call.
 
 ## 5. Intent classifier *(Keshav — outline)*
