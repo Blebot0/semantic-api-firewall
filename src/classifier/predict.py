@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Any
 
 from src.classifier.config import ADAPTER_DIR, MAX_LENGTH, decision_from_unsafe_score
 from src.classifier.formatting import format_example
+
+logger = logging.getLogger(__name__)
 
 UNSAFE_HINTS = (
     "drop",
@@ -36,13 +39,19 @@ class ClassifierEngine:
 
     def _try_load_model(self) -> None:
         if not ADAPTER_DIR.exists():
+            logger.warning("Classifier adapter missing at %s; using heuristic", ADAPTER_DIR)
             return
         try:
             from src.classifier.model_io import load_for_inference
 
             self._tokenizer, self._model = load_for_inference(ADAPTER_DIR)
             self.mode = "model"
+            logger.info("Classifier loaded in model mode from %s", ADAPTER_DIR)
         except Exception:
+            logger.exception(
+                "Failed to load classifier adapter at %s; falling back to heuristic",
+                ADAPTER_DIR,
+            )
             self._tokenizer = None
             self._model = None
             self.mode = "heuristic"
