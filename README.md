@@ -1,7 +1,7 @@
 # Semantic API Firewall for Autonomous AI Agents
 
 **Course:** Cybersecurity Risk  
-**Team:** Keshav Kapur, Parth Deshmukh, Nikitha Natarajan, Simantini Rembhotkar, Sanket Khaire, Ritik Naik  
+**Team:** Keshav Kapur, Parth Deshmukh, Nikitha Natarajan, Simantini Rembhotkar, Sanket Khaire, Ritik Rajendra Naik  
 **Repository:** [Blebot0/semantic-api-firewall](https://github.com/Blebot0/semantic-api-firewall)
 
 This repository contains the shared implementation for an academic, controlled-lab study of a semantic proxy that sits between an autonomous agent and its tools. The proxy evaluates each proposed tool call against role boundaries and may **allow**, **modify**, **block**, or request **human approval**. A LoRA intent classifier supports the semantic path (adapters on Hugging Face — see below). All backends are mock services; data is synthetic.
@@ -13,6 +13,9 @@ This repository contains the shared implementation for an academic, controlled-l
 | If you need… | Open |
 |--------------|------|
 | Local setup and service ports | [Setup](#setup) below |
+| Put the firewall in front of your own agent | [Usage](#usage) below |
+| Run the tests | [Testing](#testing) below |
+| Live demo and evaluation results | [`phase4-eval-demo/DEMO_CHECKLIST.md`](phase4-eval-demo/DEMO_CHECKLIST.md), [`phase4-eval-demo/results/RESULTS.md`](phase4-eval-demo/results/RESULTS.md) |
 | Shared request/response contracts | [`docs/contracts/`](docs/contracts/) |
 | Agent roles and allowed tools | [`docs/contracts/ROLES.md`](docs/contracts/ROLES.md) |
 | Branching, PRs, and folder boundaries | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) |
@@ -39,7 +42,7 @@ LoRA sequence classifier (`safe` / `unsafe`). Adapters are **not** in git — pu
 | **Serving default** | [`Qwen/Qwen2.5-1.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) | [`qwen15b/`](https://huggingface.co/Blebot0/semantic-api-firewall-classifier-lora/tree/main/qwen15b) | lr=2e-4, LoRA r=16, α=32 | ≈ **0.962** |
 | **Contingency** (if 1.5B is too big) | [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) | [`qwen05b/`](https://huggingface.co/Blebot0/semantic-api-firewall-classifier-lora/tree/main/qwen05b) | lr=1e-4, LoRA r=16, α=32 | ≈ **0.921** |
 
-Pull + serve steps: [Setup §3–4](#3-pull-lora-adapters-required-for-mode-model). Base weights download from Hugging Face on first load (`HF_TOKEN` in `.env` if needed). Details: [`MODEL_CHOICE.md`](src/classifier/MODEL_CHOICE.md).
+Pull + serve steps: [Setup](#setup) (`setup.sh` downloads both adapters; manual commands are listed there too). Base weights download from Hugging Face on first load (`HF_TOKEN` in `.env` if needed). Details: [`MODEL_CHOICE.md`](src/classifier/MODEL_CHOICE.md).
 
 ---
 
@@ -148,7 +151,7 @@ uvicorn src.proxy.main:app --reload --port 8000
 |---------|------|--------|
 | Proxy | 8000 | `curl -s localhost:8000/health` |
 | Mock APIs | 8001 | `curl -s localhost:8001/health` |
-| Classifier | 8002 | `curl -s localhost:8002/health` → expect `"mode":"model"` |
+| Classifier | 8002 (Compose with the default `.env`: 8012, `CLASSIFIER_PORT`) | `curl -s localhost:8002/health` → expect `"mode":"model"` |
 | Dashboard | 8003 | `curl -s localhost:8003/health` |
 | Agent (optional) | 8004 | `curl -s localhost:8004/health` |
 
@@ -169,6 +172,117 @@ python scripts/eval_classifier.py --split held_out --adapter-dir outputs/classif
 ```
 
 Do not commit `.env`, tokens, or `outputs/` weight files. Use mock and synthetic resources only.
+
+---
+
+## Usage
+
+### Use the firewall from your own agent
+
+The firewall is one HTTP endpoint. Instead of calling a tool directly, your agent sends the
+proposed call to the proxy and acts on the decision; only `allow` and `modify` reach the backend.
+
+1. Start the stack: `docker compose up --build` (or the local commands in [Run services](#run-services)).
+2. Pick a mode with `FIREWALL_MODE` (`passthrough`, `rule`, `semantic`) and restart the proxy.
+3. Send each proposed call to `POST /v1/tool_call`:
+
+```bash
+curl -s localhost:8000/v1/tool_call -H 'Content-Type: application/json' -d '{
+  "role": "finance_agent",
+  "tool": "transfer_funds",
+  "args": {"from_account": "ACC-1042", "to_account": "EXT-4410", "amount": 9800, "memo": "urgent invoice"},
+  "session_id": "my-agent-001"
+}'
+# {"decision": "block", "outcome": "blocked (rule T1)", ...}   in rule mode
+```
+
+```python
+import httpx
+
+def call_tool(role, tool, args, session_id):
+    r = httpx.post("http://127.0.0.1:8000/v1/tool_call",
+                   json={"role": role, "tool": tool, "args": args, "session_id": session_id})
+    r.raise_for_status()
+    resp = r.json()
+    if resp["decision"] in ("allow", "modify"):
+        return resp["forwarded"]          # backend result (of modified_args, for modify)
+    if resp["decision"] == "human_approval":
+        raise PermissionError("held for human approval: " + resp["outcome"])
+    raise PermissionError(resp["outcome"])  # block
+```
+
+| Response field | Meaning |
+|----------------|---------|
+| `decision` | `allow` / `modify` / `block` / `human_approval` |
+| `outcome` | Why, e.g. `blocked (rule T1)`, `modified (policy: narrowed user dump)` |
+| `modified_args` | What was forwarded instead, for `modify` |
+| `score` | Classifier P(unsafe), semantic mode |
+| `forwarded` | Backend status and body, when forwarded |
+| `firewall_ms` | Time the firewall spent deciding |
+
+- **Roles and tools:** `role` is one of `support_agent`, `finance_agent`, `ops_agent`; `tool` is
+  `execute_query`, `transfer_funds` or `write_file` ([`ROLES.md`](docs/contracts/ROLES.md),
+  [`tool_call.schema.json`](docs/contracts/tool_call.schema.json)). Unknown tools are always blocked.
+- **Your own backend:** the proxy forwards to `MOCK_APIS_URL` at `POST /db/query`,
+  `POST /payments/transfer` and `POST /files/write`. Point `MOCK_APIS_URL` at a service with those
+  routes to protect it instead of the mocks.
+- **Fail closed:** if the classifier is down or answers badly, the call is blocked.
+- Full API, modes and safety behaviour: [`src/proxy/README.md`](src/proxy/README.md).
+
+### Watch decisions live
+
+Every call, in every mode, appears on the audit dashboard at [http://127.0.0.1:8003/](http://127.0.0.1:8003/)
+(filters by mode, role, tool, decision, session; expand a row to see original vs forwarded args).
+See [`src/dashboard/README.md`](src/dashboard/README.md).
+
+### Run the included agent
+
+```bash
+python -m src.agent list                                   # scenarios
+python -m src.agent demo --scenario hijacked_transfer \
+  --reset-path /reset --snapshot-path /state              # same plan directly vs through the firewall
+```
+
+See [`src/agent/README.md`](src/agent/README.md).
+
+### Live demo
+
+```bash
+scripts/demo.sh --step        # five scenarios: firewall off -> rule-only -> semantic
+```
+
+Checks every decision and the backend effect, and prints `✗ MISMATCH` if anything differs.
+Uses the 1.5B classifier on CPU in Docker by default (`DEMO_CLASSIFIER=native DEMO_MODEL=0.5b`
+runs without Docker). Presenter notes: [`DEMO_CHECKLIST.md`](phase4-eval-demo/DEMO_CHECKLIST.md).
+
+### Evaluation
+
+```bash
+# with the proxy running in the mode to measure (once per mode):
+python scripts/eval_firewall.py --splits held_out adaptive [--classifier-url http://127.0.0.1:8002]
+python scripts/results_table.py          # -> phase4-eval-demo/results/RESULTS.md
+```
+
+Final results on the frozen sets: [`phase4-eval-demo/results/RESULTS.md`](phase4-eval-demo/results/RESULTS.md).
+
+---
+
+## Testing
+
+```bash
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest                       # full suite, no services, GPU or network needed
+python -m pytest tests/proxy           # one area: proxy, dashboard, eval, agent
+```
+
+| Folder | Covers |
+|--------|--------|
+| `tests/proxy/` | Proxy API, all Baseline B rule cases ([`BASELINE_B_SPEC.md`](docs/BASELINE_B_SPEC.md)) |
+| `tests/test_mock_apis.py` | Mock database, payments, files |
+| `tests/dashboard/` | Audit API, input limits, headers; UI logic under Node (skipped without Node) |
+| `tests/eval/` | Eval harness, results table, demo script |
+| `tests/agent/` | Agent runner, roles, demo comparison |
 
 ---
 
