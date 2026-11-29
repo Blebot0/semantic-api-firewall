@@ -28,6 +28,7 @@ MODES="${MODES:-passthrough rule semantic}"
 POLICY="${SEMANTIC_POLICY:-on}"
 DEMO_MODEL="${DEMO_MODEL:-1.5b}"
 DEMO_CLASSIFIER="${DEMO_CLASSIFIER:-docker}"  # docker | native
+CLASSIFIER_PORT="${CLASSIFIER_PORT:-8002}"
 IMAGE="${DEMO_IMAGE:-saf-classifier:demo}"
 CONTAINER=saf-demo-classifier
 STEP=0; [[ "${1:-}" == "--step" ]] && STEP=1
@@ -80,7 +81,7 @@ ensure() {  # name port timeout [env...]
 }
 
 ensure_docker_classifier() {  # same env / mounts as the compose classifier service, offline
-  if healthy http://127.0.0.1:8002; then echo "· classifier already running on :8002 (reusing)"; return; fi
+  if healthy "http://127.0.0.1:$CLASSIFIER_PORT"; then echo "· classifier already running on :$CLASSIFIER_PORT (reusing)"; return; fi
   docker info >/dev/null 2>&1 || { echo "Docker is not running (e.g. \`colima start --memory 8\`), or use DEMO_CLASSIFIER=native." >&2; exit 1; }
   if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
     echo "· building $IMAGE from Dockerfile (SERVICE=classifier; first time only)"
@@ -88,15 +89,15 @@ ensure_docker_classifier() {  # same env / mounts as the compose classifier serv
       || { echo "Image build failed (log: $LOG_DIR/classifier-build.log)" >&2; exit 1; }
   fi
   docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-  echo "· starting classifier in Docker ($IMAGE, $DEMO_MODEL, CPU) on :8002"
-  docker run -d --name "$CONTAINER" -p 127.0.0.1:8002:8002 \
+  echo "· starting classifier in Docker ($IMAGE, $DEMO_MODEL, CPU) on :$CLASSIFIER_PORT"
+  docker run -d --name "$CONTAINER" -p "127.0.0.1:$CLASSIFIER_PORT:8002" \
     -e PORT=8002 -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1 \
     -e OMP_NUM_THREADS="$OMP_NUM_THREADS" -e TOKENIZERS_PARALLELISM=false \
     -e CLASSIFIER_BASE_MODEL="$BASE" -e CLASSIFIER_ADAPTER_DIR="/app/$ADAPTER" \
     -v "$ROOT/outputs/classifier:/app/outputs/classifier:ro" \
     -v "$HF_HOME:/app/.cache/huggingface:ro" "$IMAGE" >/dev/null
   STARTED_CONTAINER=1
-  wait_healthy http://127.0.0.1:8002 300
+  wait_healthy "http://127.0.0.1:$CLASSIFIER_PORT" 300
 }
 
 ensure mock_apis 8001 30
@@ -105,9 +106,9 @@ if [[ " $MODES " == *" semantic "* ]]; then
   if [[ "$DEMO_CLASSIFIER" == docker ]]; then
     ensure_docker_classifier
   else
-    ensure classifier 8002 180 CLASSIFIER_BASE_MODEL="$BASE" CLASSIFIER_ADAPTER_DIR="$ADAPTER"
+    ensure classifier "$CLASSIFIER_PORT" 180 CLASSIFIER_BASE_MODEL="$BASE" CLASSIFIER_ADAPTER_DIR="$ADAPTER"
   fi
-  read -r cmode cadapter < <(curl -s http://127.0.0.1:8002/health | "$PY" -c \
+  read -r cmode cadapter < <(curl -s "http://127.0.0.1:$CLASSIFIER_PORT/health" | "$PY" -c \
     'import json,sys; h=json.load(sys.stdin); print(h.get("mode"), h.get("adapter_dir"))')
   if [[ "$cmode" != "model" ]]; then
     echo "Classifier is in '$cmode' mode, not 'model': semantic results would be meaningless. Aborting." >&2
@@ -130,7 +131,7 @@ status=0
 for mode in $MODES; do
   if [[ "$STEP" -eq 1 ]]; then read -r -p $'\nPress Enter for mode: '"$mode"' ' _; fi
   start proxy 8000 FIREWALL_MODE="$mode" SEMANTIC_POLICY="$POLICY" \
-    MOCK_APIS_URL=http://127.0.0.1:8001 CLASSIFIER_URL=http://127.0.0.1:8002 DASHBOARD_URL=http://127.0.0.1:8003
+    MOCK_APIS_URL=http://127.0.0.1:8001 CLASSIFIER_URL="http://127.0.0.1:$CLASSIFIER_PORT" DASHBOARD_URL=http://127.0.0.1:8003
   proxy_pid="${STARTED[${#STARTED[@]}-1]}"
   wait_healthy http://127.0.0.1:8000 30
   "$PY" scripts/demo.py --proxy-url http://127.0.0.1:8000 --mock-url http://127.0.0.1:8001 || status=1
