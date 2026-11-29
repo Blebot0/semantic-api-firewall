@@ -10,7 +10,8 @@ the audience sees each decision live on the dashboard.
 ## 1. Before going live
 
 - [ ] Dry run on the demo machine: `scripts/demo.sh` → all ✓, exit 0
-- [ ] Model: `DEMO_MODEL=1.5b` (serving model; ~6 GB RAM on CPU, or GPU) — fall back to `0.5b` (~2 GB) on a small laptop
+- [ ] Docker running with ~8 GB (`colima start --memory 8`): the demo runs the **1.5B serving model on CPU in Docker** by default (image built from the repo `Dockerfile` on first run; weights from `.cache/huggingface`, offline)
+- [ ] No Docker or a small laptop: `DEMO_CLASSIFIER=native DEMO_MODEL=0.5b scripts/demo.sh` (~2 GB, same decisions, slightly different scores)
 - [ ] Browser at `http://127.0.0.1:8003/`, window wide enough for the table
 - [ ] Port 8000 free (the script starts the proxy itself, once per mode)
 - [ ] Nobody else is using the mock APIs: the demo resets them before every scenario
@@ -81,6 +82,7 @@ Semantic results assume `SEMANTIC_POLICY=on` (default). With `off`, scenario 2 i
 |-------------------|----|
 | `✗ MISMATCH` | Re-run once; if it persists, skip that scenario and say it is a real result |
 | `Port 8000 is already serving a proxy` | Stop that proxy; the script sets the mode itself |
+| `Docker is not running` | `colima start --memory 8`, or fall back to `DEMO_CLASSIFIER=native DEMO_MODEL=0.5b` |
 | `Classifier is in 'heuristic' mode` | Adapters missing — run `./setup.sh`; never demo semantic on the heuristic |
 | `Running classifier uses … but DEMO_MODEL expects …` | Stop that classifier or set `DEMO_MODEL` to match |
 | Dashboard empty | Check `http://127.0.0.1:8003/health`; events only arrive while the proxy runs |

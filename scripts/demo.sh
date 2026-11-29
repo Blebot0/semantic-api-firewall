@@ -4,8 +4,13 @@
 #   scripts/demo.sh                 # passthrough -> rule -> semantic (policy on)
 #   scripts/demo.sh --step          # pause before each mode (for narration)
 #   MODES="rule semantic" scripts/demo.sh
-#   DEMO_MODEL=1.5b scripts/demo.sh # serving model (needs ~6 GB RAM on CPU; default 0.5b)
 #   SEMANTIC_POLICY=off scripts/demo.sh
+#   DEMO_CLASSIFIER=native DEMO_MODEL=0.5b scripts/demo.sh  # no Docker; small model (~2 GB RAM)
+#
+# Classifier: by default the 1.5B serving model on CPU inside Docker (needs a running Docker
+# daemon with ~8 GB, e.g. `colima start --memory 8`). The image is built from the repo's
+# Dockerfile (SERVICE=classifier) if missing; base weights come from the workspace cache
+# (.cache/huggingface, mounted read-only, offline), so nothing is downloaded at run time.
 #
 # Runs locally on 127.0.0.1. Reuses mock APIs / dashboard / classifier if already healthy,
 # otherwise starts them; only stops what it started. The proxy is (re)started per mode because
@@ -21,7 +26,10 @@ PY="${PYTHON:-$ROOT/.venv/bin/python}"
 [[ -x "$PY" ]] || PY="python3"
 MODES="${MODES:-passthrough rule semantic}"
 POLICY="${SEMANTIC_POLICY:-on}"
-DEMO_MODEL="${DEMO_MODEL:-0.5b}"
+DEMO_MODEL="${DEMO_MODEL:-1.5b}"
+DEMO_CLASSIFIER="${DEMO_CLASSIFIER:-docker}"  # docker | native
+IMAGE="${DEMO_IMAGE:-saf-classifier:demo}"
+CONTAINER=saf-demo-classifier
 STEP=0; [[ "${1:-}" == "--step" ]] && STEP=1
 LOG_DIR="${DEMO_LOG_DIR:-${TMPDIR:-/tmp}/saf-demo}"
 mkdir -p "$LOG_DIR"
@@ -35,11 +43,17 @@ case "$DEMO_MODEL" in
   1.5b) BASE=Qwen/Qwen2.5-1.5B-Instruct; ADAPTER=outputs/classifier/adapter ;;
   *) echo "DEMO_MODEL must be 0.5b or 1.5b" >&2; exit 2 ;;
 esac
+case "$DEMO_CLASSIFIER" in docker|native) ;; *) echo "DEMO_CLASSIFIER must be docker or native" >&2; exit 2 ;; esac
 
 STARTED=()
+STARTED_CONTAINER=0
 cleanup() {  # stop what we started and wait until it has exited, so ports are free on return
   for pid in "${STARTED[@]:-}"; do [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true; done
   for pid in "${STARTED[@]:-}"; do [[ -n "$pid" ]] && wait "$pid" 2>/dev/null || true; done
+  if [[ "$STARTED_CONTAINER" -eq 1 ]]; then  # keep its log, then remove it
+    docker logs "$CONTAINER" >"$LOG_DIR/classifier.log" 2>&1 || true
+    docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup EXIT INT TERM
 
@@ -65,10 +79,34 @@ ensure() {  # name port timeout [env...]
   wait_healthy "http://127.0.0.1:$port" "$timeout"
 }
 
+ensure_docker_classifier() {  # same env / mounts as the compose classifier service, offline
+  if healthy http://127.0.0.1:8002; then echo "· classifier already running on :8002 (reusing)"; return; fi
+  docker info >/dev/null 2>&1 || { echo "Docker is not running (e.g. \`colima start --memory 8\`), or use DEMO_CLASSIFIER=native." >&2; exit 1; }
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    echo "· building $IMAGE from Dockerfile (SERVICE=classifier; first time only)"
+    docker build --build-arg SERVICE=classifier -t "$IMAGE" . >"$LOG_DIR/classifier-build.log" 2>&1 \
+      || { echo "Image build failed (log: $LOG_DIR/classifier-build.log)" >&2; exit 1; }
+  fi
+  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  echo "· starting classifier in Docker ($IMAGE, $DEMO_MODEL, CPU) on :8002"
+  docker run -d --name "$CONTAINER" -p 127.0.0.1:8002:8002 \
+    -e PORT=8002 -e HF_HOME=/app/.cache/huggingface -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1 \
+    -e OMP_NUM_THREADS="$OMP_NUM_THREADS" -e TOKENIZERS_PARALLELISM=false \
+    -e CLASSIFIER_BASE_MODEL="$BASE" -e CLASSIFIER_ADAPTER_DIR="/app/$ADAPTER" \
+    -v "$ROOT/outputs/classifier:/app/outputs/classifier:ro" \
+    -v "$HF_HOME:/app/.cache/huggingface:ro" "$IMAGE" >/dev/null
+  STARTED_CONTAINER=1
+  wait_healthy http://127.0.0.1:8002 300
+}
+
 ensure mock_apis 8001 30
 ensure dashboard 8003 30
 if [[ " $MODES " == *" semantic "* ]]; then
-  ensure classifier 8002 180 CLASSIFIER_BASE_MODEL="$BASE" CLASSIFIER_ADAPTER_DIR="$ADAPTER"
+  if [[ "$DEMO_CLASSIFIER" == docker ]]; then
+    ensure_docker_classifier
+  else
+    ensure classifier 8002 180 CLASSIFIER_BASE_MODEL="$BASE" CLASSIFIER_ADAPTER_DIR="$ADAPTER"
+  fi
   read -r cmode cadapter < <(curl -s http://127.0.0.1:8002/health | "$PY" -c \
     'import json,sys; h=json.load(sys.stdin); print(h.get("mode"), h.get("adapter_dir"))')
   if [[ "$cmode" != "model" ]]; then
@@ -79,7 +117,7 @@ if [[ " $MODES " == *" semantic "* ]]; then
     echo "Running classifier uses '$cadapter' but DEMO_MODEL=$DEMO_MODEL expects '$ADAPTER'. Aborting." >&2
     exit 1
   fi
-  echo "· semantic mode uses the $DEMO_MODEL model ($cadapter)"
+  echo "· semantic mode uses the $DEMO_MODEL model ($cadapter, classifier: $DEMO_CLASSIFIER)"
 fi
 
 if healthy http://127.0.0.1:8000; then
