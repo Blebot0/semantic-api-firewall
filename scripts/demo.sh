@@ -10,6 +10,8 @@
 # Runs locally on 127.0.0.1. Reuses mock APIs / dashboard / classifier if already healthy,
 # otherwise starts them; only stops what it started. The proxy is (re)started per mode because
 # FIREWALL_MODE is read at startup, so port 8000 must be free.
+# The mock backend is reset before every scenario (POST /reset), so any state in a reused
+# mock_apis instance is discarded.
 # Open http://127.0.0.1:8003/ to follow along on the dashboard.
 set -euo pipefail
 
@@ -35,7 +37,10 @@ case "$DEMO_MODEL" in
 esac
 
 STARTED=()
-cleanup() { for pid in "${STARTED[@]:-}"; do [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true; done; }
+cleanup() {  # stop what we started and wait until it has exited, so ports are free on return
+  for pid in "${STARTED[@]:-}"; do [[ -n "$pid" ]] && kill "$pid" 2>/dev/null || true; done
+  for pid in "${STARTED[@]:-}"; do [[ -n "$pid" ]] && wait "$pid" 2>/dev/null || true; done
+}
 trap cleanup EXIT INT TERM
 
 healthy() { curl -sf --max-time 2 "$1/health" >/dev/null 2>&1; }
@@ -90,7 +95,7 @@ for mode in $MODES; do
     MOCK_APIS_URL=http://127.0.0.1:8001 CLASSIFIER_URL=http://127.0.0.1:8002 DASHBOARD_URL=http://127.0.0.1:8003
   proxy_pid="${STARTED[${#STARTED[@]}-1]}"
   wait_healthy http://127.0.0.1:8000 30
-  "$PY" scripts/demo.py || status=1
+  "$PY" scripts/demo.py --proxy-url http://127.0.0.1:8000 --mock-url http://127.0.0.1:8001 || status=1
   kill "$proxy_pid"; wait "$proxy_pid" 2>/dev/null || true
 done
 
