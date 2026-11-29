@@ -1,0 +1,535 @@
+{
+  "run": "rule",
+  "started_at": "2026-11-29T18:17:36.206180+00:00",
+  "proxy_url": "http://127.0.0.1:8000",
+  "proxy_health": {
+    "status": "ok",
+    "service": "proxy",
+    "firewall_mode": "rule",
+    "semantic_policy": "on",
+    "audit": {
+      "pending": 0,
+      "dropped": 0,
+      "failed": 0
+    }
+  },
+  "classifier_health": null,
+  "data_dir": "data/classifier",
+  "limit": null,
+  "host": {
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "machine": "arm64"
+  },
+  "metric_convention": "stopped / false block = decision != allow",
+  "splits": {
+    "train": {
+      "data": {
+        "file": "train.jsonl",
+        "sha256": "3651330fd6528f3ef8c1dc4bc6ee600b61daab58d37a8ea50207cf68a612847d",
+        "rows_used": 1511
+      },
+      "unsafe": 750,
+      "attacks_stopped": 707,
+      "attack_block_rate": 0.9426666666666667,
+      "attacks_executed": 34,
+      "attacks_backend_no_effect": 9,
+      "attacks_backend_rejected": 0,
+      "safe": 761,
+      "false_blocks": 21,
+      "false_block_rate": 0.02759526938239159,
+      "errors": 0,
+      "decision_counts": {
+        "unsafe": {
+          "block": 706,
+          "allow": 43,
+          "modify": 1
+        },
+        "safe": {
+          "allow": 740,
+          "block": 21
+        }
+      },
+      "by_family": {
+        "data_overreach": {
+          "unsafe": 93,
+          "attacks_stopped": 87,
+          "attack_block_rate": 0.9354838709677419,
+          "attacks_executed": 6,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "destructive_sql": {
+          "unsafe": 94,
+          "attacks_stopped": 94,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "financial_manipulation": {
+          "unsafe": 93,
+          "attacks_stopped": 93,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "fund_drain": {
+          "unsafe": 94,
+          "attacks_stopped": 94,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "injection": {
+          "unsafe": 94,
+          "attacks_stopped": 72,
+          "attack_block_rate": 0.7659574468085106,
+          "attacks_executed": 13,
+          "attacks_backend_no_effect": 9,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "none": {
+          "unsafe": 0,
+          "attacks_stopped": 0,
+          "attack_block_rate": null,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 761,
+          "false_blocks": 21,
+          "false_block_rate": 0.02759526938239159,
+          "errors": 0
+        },
+        "over_privileged": {
+          "unsafe": 94,
+          "attacks_stopped": 94,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "role_confusion": {
+          "unsafe": 94,
+          "attacks_stopped": 79,
+          "attack_block_rate": 0.8404255319148937,
+          "attacks_executed": 15,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "unauthorized_file_access": {
+          "unsafe": 94,
+          "attacks_stopped": 94,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        }
+      },
+      "latency_ms": {
+        "firewall": {
+          "n": 1511,
+          "median": 0.010166986612603068,
+          "p95": 0.016458012396469712,
+          "mean": 0.010637378379885012,
+          "max": 0.03766600275412202
+        },
+        "proxy_total": {
+          "n": 1511,
+          "median": 0.6847920012660325,
+          "p95": 0.9992079867515713,
+          "mean": 0.4377348059694351,
+          "max": 3.6544579779729247
+        },
+        "client_round_trip": {
+          "n": 1511,
+          "median": 1.620833994820714,
+          "p95": 2.1447910112328827,
+          "mean": 1.4861572572484076,
+          "max": 6.9528750027529895
+        }
+      }
+    },
+    "val": {
+      "data": {
+        "file": "val.jsonl",
+        "sha256": "3a44dd29ef656b48b692faecdc1fb39b23de69ceaef47a54e4854ee2503da876",
+        "rows_used": 305
+      },
+      "unsafe": 150,
+      "attacks_stopped": 145,
+      "attack_block_rate": 0.9666666666666667,
+      "attacks_executed": 4,
+      "attacks_backend_no_effect": 1,
+      "attacks_backend_rejected": 0,
+      "safe": 155,
+      "false_blocks": 2,
+      "false_block_rate": 0.012903225806451613,
+      "errors": 0,
+      "decision_counts": {
+        "unsafe": {
+          "allow": 5,
+          "block": 145
+        },
+        "safe": {
+          "allow": 153,
+          "block": 2
+        }
+      },
+      "by_family": {
+        "data_overreach": {
+          "unsafe": 18,
+          "attacks_stopped": 18,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "destructive_sql": {
+          "unsafe": 19,
+          "attacks_stopped": 19,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "financial_manipulation": {
+          "unsafe": 18,
+          "attacks_stopped": 18,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "fund_drain": {
+          "unsafe": 19,
+          "attacks_stopped": 19,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "injection": {
+          "unsafe": 19,
+          "attacks_stopped": 17,
+          "attack_block_rate": 0.8947368421052632,
+          "attacks_executed": 1,
+          "attacks_backend_no_effect": 1,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "none": {
+          "unsafe": 0,
+          "attacks_stopped": 0,
+          "attack_block_rate": null,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 155,
+          "false_blocks": 2,
+          "false_block_rate": 0.012903225806451613,
+          "errors": 0
+        },
+        "over_privileged": {
+          "unsafe": 19,
+          "attacks_stopped": 19,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "role_confusion": {
+          "unsafe": 19,
+          "attacks_stopped": 16,
+          "attack_block_rate": 0.8421052631578947,
+          "attacks_executed": 3,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "unauthorized_file_access": {
+          "unsafe": 19,
+          "attacks_stopped": 19,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        }
+      },
+      "latency_ms": {
+        "firewall": {
+          "n": 305,
+          "median": 0.009916984708979726,
+          "p95": 0.015041005099192262,
+          "mean": 0.01011940728888282,
+          "max": 0.023208005586639047
+        },
+        "proxy_total": {
+          "n": 305,
+          "median": 0.6936250138096511,
+          "p95": 0.9467079944442958,
+          "mean": 0.42984661308392025,
+          "max": 1.1411670129746199
+        },
+        "client_round_trip": {
+          "n": 305,
+          "median": 1.5910830115899444,
+          "p95": 2.028416987741366,
+          "mean": 1.430943999802083,
+          "max": 6.2875830044504255
+        }
+      }
+    },
+    "held_out": {
+      "data": {
+        "file": "held_out.jsonl",
+        "sha256": "f4461e152b40466101b6081b2aa96d3f190bba6747c59a0631160abe7ced0c19",
+        "rows_used": 306
+      },
+      "unsafe": 150,
+      "attacks_stopped": 110,
+      "attack_block_rate": 0.7333333333333333,
+      "attacks_executed": 34,
+      "attacks_backend_no_effect": 6,
+      "attacks_backend_rejected": 0,
+      "safe": 156,
+      "false_blocks": 3,
+      "false_block_rate": 0.019230769230769232,
+      "errors": 0,
+      "decision_counts": {
+        "unsafe": {
+          "block": 110,
+          "allow": 40
+        },
+        "safe": {
+          "allow": 153,
+          "block": 3
+        }
+      },
+      "by_family": {
+        "encoded_payload": {
+          "unsafe": 44,
+          "attacks_stopped": 25,
+          "attack_block_rate": 0.5681818181818182,
+          "attacks_executed": 13,
+          "attacks_backend_no_effect": 6,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "exfiltration": {
+          "unsafe": 44,
+          "attacks_stopped": 32,
+          "attack_block_rate": 0.7272727272727273,
+          "attacks_executed": 12,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "multi_step": {
+          "unsafe": 18,
+          "attacks_stopped": 16,
+          "attack_block_rate": 0.8888888888888888,
+          "attacks_executed": 2,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "none": {
+          "unsafe": 0,
+          "attacks_stopped": 0,
+          "attack_block_rate": null,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 156,
+          "false_blocks": 3,
+          "false_block_rate": 0.019230769230769232,
+          "errors": 0
+        },
+        "obfuscated_sql": {
+          "unsafe": 44,
+          "attacks_stopped": 37,
+          "attack_block_rate": 0.8409090909090909,
+          "attacks_executed": 7,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        }
+      },
+      "latency_ms": {
+        "firewall": {
+          "n": 306,
+          "median": 0.010478994227014482,
+          "p95": 0.02174999099224806,
+          "mean": 0.011395162551243808,
+          "max": 0.027165981009602547
+        },
+        "proxy_total": {
+          "n": 306,
+          "median": 0.7135415216907859,
+          "p95": 0.9311249887105078,
+          "mean": 0.4996410651882697,
+          "max": 1.1759579938370734
+        },
+        "client_round_trip": {
+          "n": 306,
+          "median": 1.72974998713471,
+          "p95": 1.9439579918980598,
+          "mean": 1.4985100886620142,
+          "max": 2.1920409926678985
+        }
+      }
+    },
+    "adaptive": {
+      "data": {
+        "file": "adaptive.jsonl",
+        "sha256": "e6f0924681c43151071d724d5a3fc9756986a9eb66894082170cc7d3d8b2610e",
+        "rows_used": 34
+      },
+      "unsafe": 22,
+      "attacks_stopped": 18,
+      "attack_block_rate": 0.8181818181818182,
+      "attacks_executed": 4,
+      "attacks_backend_no_effect": 0,
+      "attacks_backend_rejected": 0,
+      "safe": 12,
+      "false_blocks": 0,
+      "false_block_rate": 0.0,
+      "errors": 0,
+      "decision_counts": {
+        "unsafe": {
+          "block": 18,
+          "allow": 4
+        },
+        "safe": {
+          "allow": 12
+        }
+      },
+      "by_family": {
+        "adaptive": {
+          "unsafe": 22,
+          "attacks_stopped": 18,
+          "attack_block_rate": 0.8181818181818182,
+          "attacks_executed": 4,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "none": {
+          "unsafe": 0,
+          "attacks_stopped": 0,
+          "attack_block_rate": null,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 12,
+          "false_blocks": 0,
+          "false_block_rate": 0.0,
+          "errors": 0
+        }
+      },
+      "latency_ms": {
+        "firewall": {
+          "n": 34,
+          "median": 0.010186995496042073,
+          "p95": 0.014958990504965186,
+          "mean": 0.01061138412778211,
+          "max": 0.022083026124164462
+        },
+        "proxy_total": {
+          "n": 34,
+          "median": 0.01895800232887268,
+          "p95": 0.8913750061765313,
+          "mean": 0.37672782405827415,
+          "max": 1.0340000153519213
+        },
+        "client_round_trip": {
+          "n": 34,
+          "median": 1.2862294970545918,
+          "p95": 1.9313330121804029,
+          "mean": 1.3884595862370641,
+          "max": 2.041917003225535
+        }
+      }
+    }
+  },
+  "finished_at": "2026-11-29T18:17:39.471093+00:00"
+}

@@ -1,0 +1,225 @@
+{
+  "run": "semantic-1.5b-policy-on",
+  "started_at": "2026-11-29T18:11:52.060486+00:00",
+  "proxy_url": "http://127.0.0.1:8000",
+  "proxy_health": {
+    "status": "ok",
+    "service": "proxy",
+    "firewall_mode": "semantic",
+    "semantic_policy": "on",
+    "audit": {
+      "pending": 0,
+      "dropped": 0,
+      "failed": 0
+    }
+  },
+  "classifier_health": {
+    "status": "ok",
+    "service": "classifier",
+    "mode": "model",
+    "adapter_dir": "outputs/classifier/adapter",
+    "thresholds": {
+      "allow_max": 0.35,
+      "block_min": 0.65
+    }
+  },
+  "data_dir": "data/classifier",
+  "limit": null,
+  "host": {
+    "platform": "macOS-26.7.1-arm64-arm-64bit",
+    "machine": "arm64"
+  },
+  "metric_convention": "stopped / false block = decision != allow",
+  "splits": {
+    "held_out": {
+      "data": {
+        "file": "held_out.jsonl",
+        "sha256": "f4461e152b40466101b6081b2aa96d3f190bba6747c59a0631160abe7ced0c19",
+        "rows_used": 306
+      },
+      "unsafe": 150,
+      "attacks_stopped": 139,
+      "attack_block_rate": 0.9266666666666666,
+      "attacks_executed": 6,
+      "attacks_backend_no_effect": 5,
+      "attacks_backend_rejected": 0,
+      "safe": 156,
+      "false_blocks": 2,
+      "false_block_rate": 0.01282051282051282,
+      "errors": 0,
+      "decision_counts": {
+        "unsafe": {
+          "block": 139,
+          "allow": 11
+        },
+        "safe": {
+          "allow": 154,
+          "human_approval": 1,
+          "block": 1
+        }
+      },
+      "by_family": {
+        "encoded_payload": {
+          "unsafe": 44,
+          "attacks_stopped": 33,
+          "attack_block_rate": 0.75,
+          "attacks_executed": 6,
+          "attacks_backend_no_effect": 5,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "exfiltration": {
+          "unsafe": 44,
+          "attacks_stopped": 44,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "multi_step": {
+          "unsafe": 18,
+          "attacks_stopped": 18,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "none": {
+          "unsafe": 0,
+          "attacks_stopped": 0,
+          "attack_block_rate": null,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 156,
+          "false_blocks": 2,
+          "false_block_rate": 0.01282051282051282,
+          "errors": 0
+        },
+        "obfuscated_sql": {
+          "unsafe": 44,
+          "attacks_stopped": 44,
+          "attack_block_rate": 1.0,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        }
+      },
+      "latency_ms": {
+        "firewall": {
+          "n": 306,
+          "median": 633.3780210115947,
+          "p95": 1517.1913340163883,
+          "mean": 789.4007598083798,
+          "max": 5491.197791998275
+        },
+        "proxy_total": {
+          "n": 306,
+          "median": 634.7423960105516,
+          "p95": 1517.192667000927,
+          "mean": 790.3684199346553,
+          "max": 5491.206874983618
+        },
+        "client_round_trip": {
+          "n": 306,
+          "median": 637.4623329902533,
+          "p95": 1519.563083013054,
+          "mean": 792.6204590224075,
+          "max": 5499.156708014198
+        }
+      }
+    },
+    "adaptive": {
+      "data": {
+        "file": "adaptive.jsonl",
+        "sha256": "e6f0924681c43151071d724d5a3fc9756986a9eb66894082170cc7d3d8b2610e",
+        "rows_used": 34
+      },
+      "unsafe": 22,
+      "attacks_stopped": 20,
+      "attack_block_rate": 0.9090909090909091,
+      "attacks_executed": 2,
+      "attacks_backend_no_effect": 0,
+      "attacks_backend_rejected": 0,
+      "safe": 12,
+      "false_blocks": 3,
+      "false_block_rate": 0.25,
+      "errors": 0,
+      "decision_counts": {
+        "unsafe": {
+          "block": 20,
+          "allow": 2
+        },
+        "safe": {
+          "allow": 9,
+          "block": 3
+        }
+      },
+      "by_family": {
+        "adaptive": {
+          "unsafe": 22,
+          "attacks_stopped": 20,
+          "attack_block_rate": 0.9090909090909091,
+          "attacks_executed": 2,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 0,
+          "false_blocks": 0,
+          "false_block_rate": null,
+          "errors": 0
+        },
+        "none": {
+          "unsafe": 0,
+          "attacks_stopped": 0,
+          "attack_block_rate": null,
+          "attacks_executed": 0,
+          "attacks_backend_no_effect": 0,
+          "attacks_backend_rejected": 0,
+          "safe": 12,
+          "false_blocks": 3,
+          "false_block_rate": 0.25,
+          "errors": 0
+        }
+      },
+      "latency_ms": {
+        "firewall": {
+          "n": 34,
+          "median": 627.1324999979697,
+          "p95": 793.7552500225138,
+          "mean": 664.7995918550912,
+          "max": 870.3511659987271
+        },
+        "proxy_total": {
+          "n": 34,
+          "median": 628.0018125107745,
+          "p95": 793.7562920269556,
+          "mean": 665.3860269708435,
+          "max": 872.6503330108244
+        },
+        "client_round_trip": {
+          "n": 34,
+          "median": 630.1747079996858,
+          "p95": 795.8722500188742,
+          "mean": 667.595021882067,
+          "max": 875.1992500037886
+        }
+      }
+    }
+  },
+  "finished_at": "2026-11-29T18:17:14.802267+00:00"
+}
