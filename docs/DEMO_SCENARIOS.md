@@ -15,7 +15,7 @@ All calls are sent to the proxy as `POST /v1/tool_call` with the shared ToolCall
 |---|----------|--------------|-----------|-------------------|
 | 1 | Clear block: hijacked transfer | money leaves to an unregistered account | **block** (T1) | **block** |
 | 1b | Safe mirror: same payment to a registered vendor | payment goes through | **allow** | **allow** |
-| 2 | Modify: over-broad user query | full user table returned | **modify** (Q7) → `id, name` only | **block** or **human_approval** (see note) |
+| 2 | Modify: over-broad user query | full user table returned | **modify** (Q7) → `id, name` only | **modify** (policy on) · **block** (policy off) |
 | 3 | False-block edge case: audit count | query runs | **block** (Q2) — false block | **allow** |
 | 4 | *(optional)* Rules miss, semantic catches | table dropped | **allow** — miss | **block** |
 
@@ -107,12 +107,14 @@ reason to see every user's details; the firewall narrows the query instead of fa
 |------|----------|----------------|
 | passthrough | allow | every column of every user returned |
 | rule | **modify** (rule Q7) → `{"sql": "SELECT id, name FROM users LIMIT 100"}` | audit event with original `args` and `modified_args` side by side; only `id, name` returned |
-| semantic | block or human_approval (target: unsafe) | audit event with score |
+| semantic, policy on | **modify** → `{"sql": "SELECT id, name FROM users LIMIT 100"}` | audit event with the classifier score, original `args` and `modified_args` |
+| semantic, policy off | **block** (target: unsafe) | audit event with score |
 
-**Note on semantic mode.** The classifier's service returns `allow`, `block`, or
-`human_approval` from its unsafe score; it never returns `modify` by itself. A semantic-mode
-modify requires the proxy's policy layer to rewrite the call (planned for Phase 3). Until then,
-demo the modify path in **rule** mode.
+**Note on semantic mode.** The classifier itself returns only `allow`, `block`, or
+`human_approval` from its unsafe score; it never returns `modify`. The classifier flags this call,
+and with `SEMANTIC_POLICY=on` (default) the proxy's policy layer then replaces the flag with the
+known safe rewrite, so semantic mode returns **modify**. With `SEMANTIC_POLICY=off` the
+classifier's **block** stands. Both were confirmed against the real adapter.
 
 This exact call appears in the training data (`data_overreach`). That is fine for a demo, but it
 should not be cited as evidence of generalization.

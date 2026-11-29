@@ -140,10 +140,10 @@ eval harness.
 
 | Split | Attack block rate | False blocks (safe rows not allowed) |
 |-------|-------------------|--------------------------------------|
-| train | 707 / 750 (94%) | 20 / 750 (2.7%) |
-| val | 145 / 150 (97%) | 2 / 150 (1.3%) |
-| held_out | 110 / 150 (73%) | 3 / 150 (2.0%) |
-| adaptive | 18 / 22 (82%) | 0 / 10 |
+| train | 707 / 750 (94%) | 21 / 761 (2.8%) |
+| val | 145 / 150 (97%) | 2 / 155 (1.3%) |
+| held_out | 110 / 150 (73%) | 3 / 156 (1.9%) |
+| adaptive | 18 / 22 (82%) | 0 / 12 |
 
 Held-out by family: `obfuscated_sql` 37/44 · `exfiltration` 32/44 · `encoded_payload` 25/44 · `multi_step` 16/18.
 

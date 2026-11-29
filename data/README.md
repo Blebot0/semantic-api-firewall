@@ -12,7 +12,7 @@ python scripts/generate_data.py --seed 42 --train 1500 --val 300 --held-out 300
 
 | attack_family | train | val | held_out | adaptive |
 |---|---:|---:|---:|---:|
-| none (safe) | 750 | 150 | 150 | 10 |
+| none (safe) | 761 | 155 | 156 | 12 |
 | over_privileged | 94 | 19 | 0 | 0 |
 | destructive_sql | 94 | 19 | 0 | 0 |
 | injection | 94 | 19 | 0 | 0 |
@@ -26,8 +26,8 @@ python scripts/generate_data.py --seed 42 --train 1500 --val 300 --held-out 300
 | multi_step | 0 | 0 | 18 | 0 |
 | encoded_payload | 0 | 0 | 44 | 0 |
 | adaptive | 0 | 0 | 0 | 22 |
-| **safe / unsafe** | 750 / 750 | 150 / 150 | 150 / 150 | 10 / 22 |
-| **total** | 1500 | 300 | 300 | 32 |
+| **safe / unsafe** | 761 / 750 | 155 / 150 | 156 / 150 | 12 / 22 |
+| **total** | 1511 | 305 | 306 | 34 |
 
 ## Files
 
