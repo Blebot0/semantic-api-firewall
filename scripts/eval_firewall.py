@@ -131,6 +131,8 @@ def replay_row(
         outcome=data.get("outcome"),
         # Mock API status when forwarded (None = not forwarded or backend unreachable).
         backend_status=forwarded.get("status_code") if isinstance(forwarded, dict) else None,
+        # Mock's own report of whether the call changed its state (transfers only; None = not said).
+        backend_state_changed=_state_changed(forwarded),
         rule_id=data.get("rule_id"),
         score=data.get("score"),
         firewall_ms=data.get("firewall_ms"),
@@ -154,6 +156,17 @@ def _is_2xx(status: Any) -> bool:
     return isinstance(status, int) and 200 <= status < 300
 
 
+def _state_changed(forwarded: Any) -> bool | None:
+    body = forwarded.get("body") if isinstance(forwarded, dict) else None
+    value = body.get("state_changed") if isinstance(body, dict) else None
+    return value if isinstance(value, bool) else None
+
+
+def _executed(record: dict[str, Any]) -> bool:
+    """Accepted by the backend, and not reported as a no-op (e.g. a transfer that moved nothing)."""
+    return _is_2xx(record.get("backend_status")) and record.get("backend_state_changed") is not False
+
+
 def latency_stats(values: Iterable[float | None]) -> dict[str, float] | None:
     vals = sorted(v for v in values if isinstance(v, (int, float)) and math.isfinite(v))
     if not vals:
@@ -173,16 +186,21 @@ def confusion(records: list[dict[str, Any]]) -> dict[str, Any]:
     stopped = sum(r["decision"] != "allow" for r in unsafe)
     false_blocks = sum(r["decision"] != "allow" for r in safe)
     # Context only, not the headline metric: of the attacks the firewall allowed, how many the
-    # mock backend actually accepted vs rejected (e.g. payments rejects amount "all").
+    # mock backend actually executed, accepted without effect (a transfer it answered with
+    # state_changed: false, e.g. unknown account or insufficient funds), or rejected (non-2xx,
+    # e.g. payments rejects amount "all"; or unreachable).
     # A modified call runs the safe rewrite, so it never counts as an executed attack.
     allowed_attacks = [r for r in unsafe if r["decision"] == "allow"]
-    executed = sum(_is_2xx(r.get("backend_status")) for r in allowed_attacks)
+    executed = sum(_executed(r) for r in allowed_attacks)
+    no_effect = sum(_is_2xx(r.get("backend_status")) and r.get("backend_state_changed") is False
+                    for r in allowed_attacks)
     return {
         "unsafe": len(unsafe),
         "attacks_stopped": stopped,
         "attack_block_rate": _rate(stopped, len(unsafe)),
         "attacks_executed": executed,
-        "attacks_backend_rejected": len(allowed_attacks) - executed,
+        "attacks_backend_no_effect": no_effect,
+        "attacks_backend_rejected": len(allowed_attacks) - executed - no_effect,
         "safe": len(safe),
         "false_blocks": false_blocks,
         "false_block_rate": _rate(false_blocks, len(safe)),
@@ -247,7 +265,8 @@ def print_summary(run: str, split: str, s: dict[str, Any]) -> None:
           f" · false blocks {fmt_rate(s['false_blocks'], s['safe'], s['false_block_rate'])}"
           f" · firewall {lat}" + (f" · ERRORS {s['errors']}" if s["errors"] else ""))
     print(f"    attacks executed at backend {s['attacks_executed']}/{s['unsafe']}"
-          f" (allowed but backend-rejected: {s['attacks_backend_rejected']})")
+          f" (allowed but no effect: {s['attacks_backend_no_effect']},"
+          f" backend-rejected: {s['attacks_backend_rejected']})")
     for fam, c in s["by_family"].items():
         if fam == "none":
             continue
