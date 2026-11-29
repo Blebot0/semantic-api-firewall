@@ -181,6 +181,8 @@ def run(proxy_url: str, client: httpx.Client, mock_url: str = "http://127.0.0.1:
         got, got_rule = resp.get("decision"), resp.get("rule_id")
         ok = got == want and (want_rule is None or got_rule == want_rule)
         rejected = backend_rejected(resp)
+        if str(resp.get("outcome") or "").startswith("blocked (classifier error"):
+            rejected = "classifier failed: fail-closed block, not a real decision"
         ok = ok and rejected is None
         score = resp.get("score")
         line = (f"{TITLES[sid]:40} {str(got):15} {want:15} "

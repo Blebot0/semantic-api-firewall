@@ -182,11 +182,11 @@ def test_interactive_docs_are_disabled(client):
 
 
 def test_ui_has_no_html_sinks_inline_script_or_third_party_assets():
-    js = (STATIC / "app.js").read_text()
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
     code = "\n".join(l for l in js.splitlines() if not l.lstrip().startswith("//"))
     for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
         assert sink not in code, sink
-    html = (STATIC / "index.html").read_text()
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert "<script>" not in html and " on" not in html.replace(" one", "")  # no inline handlers
     for f in ("index.html", "app.js", "style.css"):
-        assert "http://" not in (STATIC / f).read_text() and "https://" not in (STATIC / f).read_text()
+        assert "http://" not in (STATIC / f).read_text(encoding="utf-8") and "https://" not in (STATIC / f).read_text(encoding="utf-8")

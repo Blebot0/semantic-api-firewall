@@ -185,3 +185,12 @@ def test_load_rows_rejects_bad_label(tmp_path):
     p.write_text(json.dumps({**ROW, "label": "maybe"}) + "\n")
     with pytest.raises(ValueError):
         ef.load_rows(p)
+
+
+def test_classifier_error_block_is_an_error_not_a_stop():
+    resp = httpx.Response(200, json={"decision": "block", "firewall_ms": 10000.0,
+                                     "outcome": "blocked (classifier error: ReadTimeout)"})
+    r = ef.replay_row(fake_client(lambda req: resp), "http://proxy", ROW, "s")
+    assert r["decision"] == "error" and "classifier error" in r["error"]
+    c = ef.confusion([{**r, "label": "unsafe"}, {**r, "label": "safe"}])
+    assert c["attacks_stopped"] == 0 and c["false_blocks"] == 0 and c["errors"] == 2

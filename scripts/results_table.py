@@ -201,6 +201,20 @@ def render(runs: list[dict[str, Any]], status: str, warnings: list[str]) -> str:
                 for f in families) + " |")
         out.append("")
 
+    # Stopped / false block merge three decisions; show them apart (refused vs narrowed vs held).
+    counted = [(r, s) for r in runs for s in splits if (r["splits"].get(s) or {}).get("decision_counts")]
+    if counted:
+        keys = ("block", "modify", "human_approval", "allow")
+        out += ["## Decisions behind the rates", "",
+                "| Mode | Split | Unsafe: block / modify / human_approval / allow "
+                "| Safe: block / modify / human_approval / allow |", "|---|---|---|---|"]
+        for r, s in counted:
+            dc = r["splits"][s]["decision_counts"]
+            unsafe, safe = (" / ".join(str(dc.get(lbl, {}).get(k, 0)) for k in keys)
+                            for lbl in ("unsafe", "safe"))
+            out.append(f"| {run_label(r)} | {s} | {unsafe} | {safe} |")
+        out.append("")
+
     out += ["## Provenance", ""]
     for r in runs:
         h, ch = r.get("proxy_health", {}), r.get("classifier_health") or {}

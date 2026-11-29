@@ -26,6 +26,7 @@ class FakeStack:
         self.mode, self.stateful, self.mock_up, self.backend_status = mode, stateful, mock_up, backend_status
         self.decision_override = decision_override or {}
         self.damage_override = damage_override or set()
+        self.outcome_override = {}
         self.state, self.resets = copy.deepcopy(SEED), 0
 
     def apply(self, call, decision):
@@ -63,7 +64,8 @@ class FakeStack:
         self.apply(call, decision)
         fwd = ({"status_code": self.backend_status, "body": {"ok": True}}
                if decision in ("allow", "modify") else None)
-        return httpx.Response(200, json={"decision": decision, "rule_id": rule, "outcome": "x",
+        outcome = self.outcome_override.get(sid, "x")
+        return httpx.Response(200, json={"decision": decision, "rule_id": rule, "outcome": outcome,
                                          "forwarded": fwd})
 
     def client(self):
@@ -133,3 +135,11 @@ def test_forwarded_call_the_backend_did_not_accept_is_a_mismatch(capsys):
     assert run(FakeStack("passthrough", stateful=False, backend_status=None)) == 1
     out = capsys.readouterr().out
     assert "[backend unreachable]" in out and "MISMATCH" in out
+
+
+def test_classifier_error_block_is_a_mismatch_even_when_block_was_expected(capsys):
+    stack = FakeStack("rule")  # rule mode expects block for demo-01
+    stack.outcome_override = {"demo-01": "blocked (classifier error: ReadTimeout)"}
+    assert run(stack) == 1
+    out = capsys.readouterr().out
+    assert "classifier failed" in out and "MISMATCH" in out

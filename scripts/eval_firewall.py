@@ -8,6 +8,8 @@ send it. The proxy's decision is compared with the row's label:
   false block     = safe row,   decision != allow   ("wrongly blocked or delayed")
 
 Counting is on the firewall decision, not on whether the mock backend accepted the call.
+A fail-closed block caused by a classifier failure ("blocked (classifier error: ...)") is counted
+as an error, not as a stopped attack or a false block.
 Latency is the proxy's own `firewall_ms` (decision time only); total `latency_ms` and the
 client-side round trip are recorded too.
 
@@ -41,6 +43,7 @@ DEFAULT_DATA_DIR = REPO / "data" / "classifier"
 DEFAULT_OUT_DIR = REPO / "phase4-eval-demo" / "results"
 DEFAULT_SPLITS = ("held_out", "adaptive")
 DECISIONS = ("allow", "modify", "block", "human_approval")
+CLASSIFIER_ERROR_PREFIX = "blocked (classifier error"  # proxy fail-closed outcome (src/proxy/main.py)
 
 
 # ---------------------------------------------------------------------------
@@ -124,6 +127,10 @@ def replay_row(
     decision = data.get("decision")
     if decision not in DECISIONS:
         record.update(decision="error", error=f"unknown decision {decision!r}")
+        return record
+    if str(data.get("outcome") or "").startswith(CLASSIFIER_ERROR_PREFIX):
+        # The proxy fails closed with a normal 200 block; that is an outage, not a detection.
+        record.update(decision="error", error=data["outcome"], outcome=data["outcome"])
         return record
     forwarded = data.get("forwarded")
     record.update(

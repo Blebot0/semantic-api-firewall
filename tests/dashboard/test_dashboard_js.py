@@ -65,8 +65,8 @@ console.log(JSON.stringify(out));
 @pytest.fixture(scope="module")
 def js(tmp_path_factory):
     script = tmp_path_factory.mktemp("js") / "harness.js"
-    script.write_text(HARNESS)
-    res = subprocess.run([NODE, str(script), str(APP_JS)], capture_output=True, text=True, timeout=30)
+    script.write_text(HARNESS, encoding="utf-8")
+    res = subprocess.run([NODE, str(script), str(APP_JS)], capture_output=True, encoding="utf-8", timeout=30)
     assert res.returncode == 0, res.stderr
     return json.loads(res.stdout)
 

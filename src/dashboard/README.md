@@ -16,7 +16,7 @@ Point the proxy at it with `DASHBOARD_URL=http://127.0.0.1:8003`. In Docker it i
 ## UI
 
 - Live table (polls every 2 s, incremental): time, firewall mode, role, tool, decision, score,
-  latency, outcome, session. Click a row (or Enter) to see `args`, `modified_args` and ids.
+  total latency (audit `latency_ms`: decision + backend call, not firewall-only time), outcome, session. Click a row (or Enter) to see `args`, `modified_args` and ids.
 - Tiles: calls / allow / modify / block / human approval for the current filter.
 - Filters: role, tool, decision, attack family, firewall mode, free-text search (args, outcome,
   session). Click a session id to show only that session (removable chip). Pause / resume (the status shows "paused" while paused).

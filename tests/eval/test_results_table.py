@@ -106,5 +106,15 @@ def test_main_writes_markdown_and_fails_cleanly(tmp_path):
     out = tmp_path / "R.md"
     assert rt.main(["--results-dir", str(tmp_path), "--frozen", str(tmp_path / "no.json"),
                     "--out", str(out)]) == 0
-    assert out.read_text().startswith("# Results")
+    assert out.read_text(encoding="utf-8").startswith("# Results")
     assert rt.main(["--results-dir", str(tmp_path / "empty")]) == 2
+
+
+def test_decision_breakdown_is_shown_next_to_the_rates(tmp_path):
+    r = run("sem", "semantic", "on", "outputs/classifier/adapter")
+    r["splits"]["held_out"]["decision_counts"] = {"unsafe": {"block": 139, "allow": 11},
+                                                  "safe": {"allow": 153, "human_approval": 3}}
+    md = rt.render([r], "INTERIM", [])
+    assert "## Decisions behind the rates" in md
+    assert "| held_out | 139 / 0 / 0 / 11 | 0 / 0 / 3 / 153 |" in md
+    assert "## Decisions behind the rates" not in rt.render([run("rule", "rule")], "INTERIM", [])

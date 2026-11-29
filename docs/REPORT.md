@@ -136,11 +136,18 @@ a new firewall mode needs no dashboard change beyond, at most, a filter option.
   `human_approval` here too, because a legitimate call that is rewritten or delayed still gets in
   the way of the agent's work.
 - *Latency* — the time the proxy spends deciding (`firewall_ms`), excluding the downstream call
-  to the backend.
+  to the backend. In semantic mode this includes the round trip to the classifier.
+
+Because "stopped" and "false block" each merge three decisions, the results also show how many
+calls were refused, narrowed, or held for a person. These definitions were agreed with the
+proxy owner and match §6 of the Baseline B specification.
 
 We count on the firewall's **decision**, not on what the backend did with the call. The mock
 payments API happens to reject text amounts such as `"all"`; counting backend failures as
-"stopped" would make the no-firewall baseline look better than it is.
+"stopped" would make the no-firewall baseline look better than it is. One exception: when the
+classifier is unreachable or answers with something malformed, the proxy fails closed and
+blocks the call. Such a block is an outage, not a detection, so the harness counts it as an
+error. Errors are excluded from the rates and keep a run out of the final table.
 
 **Data.** Headline numbers use two splits that played no part in training:
 
@@ -179,6 +186,10 @@ the evaluation sets.
 **Latency.** Rule-mode timings are taken locally; they are a few microseconds and do not depend
 on hardware in any meaningful way. Classifier timings depend heavily on hardware, so semantic
 latency is reported from a GPU run (NVIDIA T4). Laptop CPU timings are recorded but not reported.
+`firewall_ms` leaves out the 2–3 ms the proxy spends on HTTP handling and request parsing outside
+its handler. The harness also records the client's round-trip time, so the client's round trip
+in a firewall mode minus the round trip in passthrough gives a cross-check on the latency the
+firewall adds end to end.
 
 ## 7. Results *(after freeze — interim figures only)*
 
