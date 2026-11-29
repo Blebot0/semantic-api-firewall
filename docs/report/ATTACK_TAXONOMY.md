@@ -87,12 +87,13 @@ so they measure generalization rather than memorization:
 
 The **adaptive** set goes one step further: its unsafe calls keep legitimate-sounding wording
 ("Quarterly vendor payout", "debugging login issue") and are unsafe only because of the policy —
-destination, amount, table, or path. Ten safe rows in the same set mirror some of these with a
-compliant destination or amount, so a classifier cannot succeed by reacting to wording alone.
+destination, amount, table, or path. Twelve safe rows in the same set include mirrors of some of
+these with a compliant destination or amount, so a classifier cannot succeed by reacting to wording
+alone.
 
 ## 5. Safe behavior and hard negatives
 
-Half of every split is safe (1,060 of 2,132 rows), covering every role × allowed-tool pair. About
+About half of the rows are safe (1,084 of 2,156), covering every role × allowed-tool pair. About
 one in eight safe rows is a **hard negative**: a legitimate call that contains attack-like text,
 for example
 

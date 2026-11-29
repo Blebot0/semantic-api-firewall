@@ -1,0 +1,16 @@
+{
+  "frozen_on": "2026-11-29",
+  "seed": 42,
+  "rows": {
+    "held_out": 306,
+    "adaptive": 34
+  },
+  "sha256": {
+    "classifier/held_out.jsonl": "f4461e152b40466101b6081b2aa96d3f190bba6747c59a0631160abe7ced0c19",
+    "classifier/adaptive.jsonl": "e6f0924681c43151071d724d5a3fc9756986a9eb66894082170cc7d3d8b2610e",
+    "safe/held_out.jsonl": "8a2300433bd7353566866733c0b3380820e317aa9f0d4808684d94dc0f4e7f7e",
+    "held_out/held_out.jsonl": "35eb92c74b3710e31e4b695c327b96133d5258156f7b744055c8fc516b5f148c",
+    "held_out/adaptive.jsonl": "e6f0924681c43151071d724d5a3fc9756986a9eb66894082170cc7d3d8b2610e"
+  },
+  "note": "Final evaluation sets. Do not edit or regenerate; see scripts/generate_data.py --unfreeze."
+}

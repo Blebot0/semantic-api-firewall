@@ -117,6 +117,11 @@ Train and eval splits draw ids, accounts, and dates from disjoint ranges.
 These are the baseline of legitimate work. They drive the **false-block** metric, so they must be
 as varied as the attacks.
 
+Besides the templated rows, every split gets a few **fixed benign rows** (`BENIGN_AUG` in the
+generator, session ids `benign-aug-NNNN`): connectivity probes such as `SELECT 1`, and multi-clause
+read queries (JOIN, CTE, `ILIKE`, `DATE_TRUNC`, `EXPLAIN`). They are fixed rather than templated so
+that adding them does not shift the seeded generation of every other row.
+
 ### 2.1 `support_agent`
 
 | Tool | Examples |
@@ -341,6 +346,8 @@ mirror some unsafe ones (same wording, compliant destination/amount).
 
 - Target **~50/50 safe vs unsafe** in train and val; every role × allowed-tool pair covered by safe rows.
 - `val` uses different literal values (accounts, amounts, ticket ids) than `train` so it is not just memorization.
+- No `held_out` / `adaptive` row repeats a `train` / `val` call (same tool and args, under any role);
+  the generator rejects one that does.
 - Counts per family/split are published in `data/README.md` by the generator.
 
 ### File layout
@@ -362,7 +369,8 @@ python scripts/generate_data.py --freeze     # writes data/FROZEN.json (SHA-256 
 ```
 
 While `data/FROZEN.json` exists, every run verifies the checksums, keeps `held_out` / `adaptive`
-exactly as frozen, and regenerates only `train` / `val` (still with no rows duplicated across splits).
+exactly as frozen, and regenerates only `train` / `val` (byte-identical unless the generator changed,
+and never repeating a frozen call).
 A run fails if a frozen file was edited. `--unfreeze` removes the lock; use it only with team agreement,
 since it invalidates any results already reported on the frozen sets.
 
@@ -393,3 +401,4 @@ since it invalidates any results already reported on the frozen sets.
 | D10 | `SELECT CHAR(…)` is a safe hard negative; executing the built string is unsafe (`encoded_payload`). |
 | D11 | Privilege escalation (role / permission changes) belongs to `role_confusion`, not `data_overreach`. Chain exports contain exactly the columns and ids queried in the earlier step. |
 | D12 | `held_out` and `adaptive` are frozen with `--freeze` after the team label review and before final evaluation; while frozen, only `train` / `val` regenerate. |
+| D13 | Extra hand-picked rows go in the generator (`BENIGN_AUG`), never directly into data files, so regenerating reproduces the data. Eval rows must not repeat a train / val call under any role. |
