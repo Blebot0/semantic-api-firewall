@@ -177,6 +177,9 @@ async def guard(request: Request, call_next):
     resp.headers.update(SECURITY_HEADERS)
     if request.url.path.startswith("/events"):
         resp.headers["Cache-Control"] = "no-store"
+    elif request.url.path == "/" or request.url.path.startswith("/static/"):
+        # Revalidate (cheap: ETag) so an updated UI is never served from a stale browser cache.
+        resp.headers.setdefault("Cache-Control", "no-cache")
     return resp
 
 

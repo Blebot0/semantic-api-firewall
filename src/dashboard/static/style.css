@@ -19,6 +19,7 @@ h1 { font-size: 18px; margin: 0; }
 .conn::before { content: "●"; margin-right: 6px; }
 .conn.ok::before { color: var(--allow); }
 .conn.down::before { color: var(--block); }
+.conn.paused::before { color: var(--modify); }
 button, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line);
                  border-radius: 6px; padding: 4px 10px; cursor: pointer; }
 
@@ -38,7 +39,8 @@ table { width: 100%; border-collapse: collapse; background: var(--card); border:
         border-radius: 8px; overflow: hidden; }
 th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tbody tr:not(.detail) td:first-child { white-space: nowrap; }  /* keep the time on one line */
 tr.row { cursor: pointer; }
 tr.row:hover, tr.row:focus { background: color-mix(in srgb, var(--line) 45%, transparent); outline: none; }
 td.outcome { max-width: 280px; }

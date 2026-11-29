@@ -90,6 +90,11 @@ async function poll() {
 
 function setConn(ok, data) {
   const c = $("conn");
+  if (state.paused) {  // also covers a poll that was in flight when Pause was pressed
+    c.className = "conn paused";
+    c.textContent = "paused · not updating";
+    return;
+  }
   c.className = "conn " + (ok ? "ok" : "down");
   c.textContent = ok ? `live · ${data.stored} stored` + (data.evicted ? ` · ${data.evicted} evicted` : "")
                      : "disconnected — retrying";
@@ -240,7 +245,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.paused = !state.paused;
     ev.target.textContent = state.paused ? "Resume" : "Pause";
     ev.target.setAttribute("aria-pressed", String(state.paused));
-    if (!state.paused) poll();
+    if (state.paused) setConn(true); else poll();
   });
   poll();
   setInterval(poll, POLL_MS);

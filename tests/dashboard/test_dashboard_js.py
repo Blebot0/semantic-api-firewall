@@ -24,7 +24,7 @@ const document = { addEventListener() {}, querySelectorAll() { return []; },
   createDocumentFragment: node, body: node() };
 const ctx = vm.createContext({ document, console, JSON, Set, Number, String, Object, Date });
 vm.runInContext(fs.readFileSync(process.argv[2], "utf8") +
-  ";globalThis.api={csvCell,renderEvalLine,scoreCell,visibleEvents,state};", ctx);
+  ";globalThis.api={csvCell,renderEvalLine,scoreCell,visibleEvents,state,setConn};", ctx);
 const { api } = ctx, out = {};
 
 out.csv = ["=HYPERLINK(\"x\")", "+1", "-2", "@SUM(A1)", "\tx", "plain", 'q"uote', null, {a: 1}]
@@ -51,6 +51,13 @@ api.state.search = "ext-4410";
 out.search = api.visibleEvents().map((e) => e.session_id);
 api.state.search = ""; api.state.session = "b";
 out.session = api.visibleEvents().map((e) => e.session_id);
+
+api.state.paused = false;
+api.setConn(true, { stored: 7, evicted: 0 });
+out.connLive = [nodes.conn.className, nodes.conn.textContent];
+api.state.paused = true;  // a poll that lands after Pause must not claim "live"
+api.setConn(true, { stored: 8, evicted: 0 });
+out.connPaused = [nodes.conn.className, nodes.conn.textContent];
 console.log(JSON.stringify(out));
 """
 
@@ -90,3 +97,9 @@ def test_missing_score_explains_why(js):
 def test_search_and_session_filter(js):
     assert js["search"] == ["a"]
     assert js["session"] == ["b"]
+
+
+def test_status_says_paused_not_live_while_paused(js):
+    assert js["connLive"] == ["conn ok", "live · 7 stored"]
+    assert js["connPaused"][0] == "conn paused" and "paused" in js["connPaused"][1]
+    assert "live" not in js["connPaused"][1]

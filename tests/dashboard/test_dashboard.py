@@ -172,6 +172,11 @@ def test_events_are_not_cached(client):
     assert client.get("/events").headers["cache-control"] == "no-store"
 
 
+def test_ui_files_are_revalidated(client):
+    for path in ("/", "/static/app.js", "/static/style.css"):
+        assert client.get(path).headers["cache-control"] == "no-cache"
+
+
 def test_interactive_docs_are_disabled(client):
     assert client.get("/docs").status_code == 404 and client.get("/redoc").status_code == 404
 

@@ -19,7 +19,7 @@ Point the proxy at it with `DASHBOARD_URL=http://127.0.0.1:8003`. In Docker it i
   latency, outcome, session. Click a row (or Enter) to see `args`, `modified_args` and ids.
 - Tiles: calls / allow / modify / block / human approval for the current filter.
 - Filters: role, tool, decision, attack family, firewall mode, free-text search (args, outcome,
-  session). Click a session id to show only that session (removable chip). Pause / resume.
+  session). Click a session id to show only that session (removable chip). Pause / resume (the status shows "paused" while paused).
 - **Score**: classifier P(unsafe), only produced in `semantic` mode. Other modes show `n/a`
   (hover for why); the column hides itself when nothing in view has a score.
 - **Eval line**: when eval-harness rows are in view, shows attacks stopped / false blocks for
@@ -66,7 +66,7 @@ dashboard treats every field as hostile:
 | Stored XSS (A03 Injection) | UI renders event data only via `textContent` / `createElement`; a test fails the build if `innerHTML`-style sinks appear in `app.js` |
 | XSS / third-party script (A05, A08) | CSP `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'` — no inline script, no CDN, no `eval` |
 | Clickjacking | `frame-ancestors 'none'` + `X-Frame-Options: DENY` |
-| MIME sniffing, leaks | `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on `/events` |
+| MIME sniffing, leaks | `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on `/events`; UI files `no-cache` (revalidated, so an update is never served stale) |
 | Malformed / forged events (A04, A08) | Strict validation against the frozen schema: unknown fields rejected, enums enforced, lengths bounded, finite numbers, ISO timestamps |
 | Cross-site forged writes | `POST` accepts `application/json` only (no CORS-"simple" form/text posts); no CORS enabled |
 | Resource exhaustion | Bounded ring buffer; body size cap; `Content-Length` required (chunked rejected) |
